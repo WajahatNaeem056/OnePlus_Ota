@@ -6,11 +6,9 @@ Maintained by [WajahatNaeem056](https://github.com/WajahatNaeem056).
 
 ## Download
 
-Get the latest APK from the [Releases](../../releases) page (current version: **1.0.0**).
+Get the latest APK from the [Releases](../../releases) page.
 
 Every push to `main` also builds an APK on GitHub Actions: open the **Actions** tab, pick the latest run and download its artifact.
-
-Requirements: a OnePlus device, Android 10 (API 29) or newer, internet access.
 
 ## What it does
 
@@ -23,13 +21,15 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 ## Features
 
 - **Latest full OTA lookup** with a fresh link on every check, so links are never stale.
-- **Multiple sources**, tried in order: OnePlus servers directly, then Oxygen Updater.
+- **Multiple sources**, tried in order: OnePlus servers directly, then Oxygen Updater. China devices use the OnePlus China server only.
+- **Regions**: Global, EU, India and China.
 - **Region guard**: a package is shown only if its own metadata matches your device and region. If it carries no readable model, it is marked unverified, not guessed.
 - **Resumable background download** as a foreground service, with a `.part` file kept on errors, MD5 verification, and Save to Downloads for the system updater's local-install picker.
 - **Partition extraction** from a link (only the needed parts are fetched using HTTP Range) or from a local OTA `.zip`, with search and multi-select. Output goes to `Downloads/OnePlusOTA/<OTA name>/`.
 - **ARB check**: reads the anti-rollback index from the OTA's `xbl_config`.
 - **OnePlus-only**: the app works only on OnePlus devices.
-- **Settings**: theme. On open the app checks for a new app release and shows a popup. The OTA lookup runs only when you press Check for update.
+- **Background check**: looks for a new OTA every 6 hours and notifies you. On by default.
+- **Settings**: theme and the background check toggle. On open the app checks for a new app release and shows a popup. The OTA lookup on the Update tab runs only when you press Check for update.
 
 ### Tabs
 
@@ -38,7 +38,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 | Update | Detects your device and region, checks for the latest full OTA. Changelog, download link (copy), Download / Pause / Resume / Cancel. |
 | Other | Flat per-region device list with search, to fetch OTA for other OnePlus devices. |
 | Extract | Partition extraction from a link or a local zip. |
-| Settings | Theme. |
+| Settings | Theme, background check, app update. |
 
 ## How it works
 
@@ -50,13 +50,15 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 
 ```
 app/src/main/java/com/wajahatnaeem/oneplusota/
+  background/ periodic OTA check and notification
   data/       OTA sources, request crypto, link resolver, region guard, device catalog
+  device/     reads the phone's model, product name and region
   download/   resumable downloader and foreground service
   extract/    remote zip and payload parsing, partition extraction, ARB check
   ui/         Compose screens and view models
 devices/      device catalog (oneplus.json)
 tools/        catalog validator (validate_catalog.py)
-.github/      CI workflow that builds the debug APK
+.github/      CI workflows: debug APK on every push, manual signed release
 ```
 
 ## Build
@@ -67,14 +69,9 @@ CI builds automatically (see Download). Local build needs JDK 17 and Gradle 8.9:
 gradle assembleDebug
 ```
 
-To publish a release, bump `versionName` / `versionCode` in `app/build.gradle.kts`, then push a tag:
+To publish a release, bump `versionName` / `versionCode` in `app/build.gradle.kts`, push, then open the **Actions** tab, pick **Release APK** and press **Run workflow**.
 
-```
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-The workflow builds the APK and attaches it to a GitHub Release. If the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set, the release APK is signed with your key; otherwise a debug APK is built.
+The workflow builds a signed APK and publishes it as a GitHub Release `v<version>`. It needs the repo secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and fails if that version is already released.
 
 ## Device list
 
@@ -90,4 +87,6 @@ python3 tools/validate_catalog.py
 - Keep `Accept-Encoding: identity` and `If-Range` on resume.
 - Keep the source order: OnePlus direct, then Oxygen Updater.
 - Keep the OnePlus-only gate.
+- Ask a device only on its own region's server.
 - All in-app text stays in English.
+- 
