@@ -3,6 +3,8 @@ package com.wajahatnaeem.oneplusota
 import android.content.Context
 import com.wajahatnaeem.oneplusota.data.OplusClient
 import com.wajahatnaeem.oneplusota.data.OplusDirectSource
+import com.wajahatnaeem.oneplusota.data.OplusEarlySource
+import com.wajahatnaeem.oneplusota.data.OplusV6Client
 import com.wajahatnaeem.oneplusota.data.OxygenUpdaterSource
 import com.wajahatnaeem.oneplusota.data.SourceChain
 import okhttp3.OkHttpClient
@@ -19,6 +21,8 @@ object ServiceLocator {
 
     val oplusClient by lazy { OplusClient(http) }
 
+    val oplusV6Client by lazy { OplusV6Client(http) }
+
     val linkResolver by lazy { com.wajahatnaeem.oneplusota.data.LinkResolver(http) }
 
     val catalog: com.wajahatnaeem.oneplusota.data.DeviceCatalog by lazy {
@@ -29,7 +33,7 @@ object ServiceLocator {
     val chain: SourceChain by lazy {
         SourceChain(
             listOf(
-                listOf(OplusDirectSource(oplusClient), OxygenUpdaterSource(http)),
+                listOf(OplusDirectSource(oplusClient), OplusEarlySource(oplusV6Client, oplusClient), OxygenUpdaterSource(http)),
             ),
             linkResolver,
         )
