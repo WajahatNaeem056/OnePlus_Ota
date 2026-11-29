@@ -232,30 +232,38 @@ fun SettingsTab(vm: OtaViewModel) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Theme", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf(Triple(3, "AMOLED", AppIcons.Amoled), Triple(2, "Dark", AppIcons.Dark), Triple(0, "Auto", AppIcons.Auto), Triple(1, "Light", AppIcons.Light))
-                        .forEach { (mode, name, icon) ->
-                            val on = vm.themeMode == mode
-                            val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                            Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
-                                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                    .clickable { vm.setTheme(mode) }.padding(vertical = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Icon(icon, contentDescription = name, tint = fg, modifier = Modifier.size(22.dp))
-                                Spacer(Modifier.height(4.dp))
-                                Text(name, color = fg, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-                            }
-                        }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Theme", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+                Surface(shape = RoundedCornerShape(34.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp) {
+                    Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ThemeOption("AMOLED", AppIcons.Amoled, vm.themeMode == 3) { vm.setTheme(3) }
+                        ThemeOption("Dark", AppIcons.Dark, vm.themeMode == 2) { vm.setTheme(2) }
+                        ThemeOption("Auto", AppIcons.Auto, vm.themeMode == 0) { vm.setTheme(0) }
+                        ThemeOption("Light", AppIcons.Light, vm.themeMode == 1) { vm.setTheme(1) }
+                    }
                 }
             }
         }
+    }
+}
+
+private val ThemeBlue = Color(0xFF2979FF)
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, onClick: () -> Unit) {
+    val bg by androidx.compose.animation.animateColorAsState(
+        if (on) ThemeBlue else Color.Transparent, androidx.compose.animation.core.tween(220), label = "themeBg")
+    val fg by androidx.compose.animation.animateColorAsState(
+        if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, androidx.compose.animation.core.tween(220), label = "themeFg")
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).background(bg)
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(name, color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

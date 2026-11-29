@@ -140,8 +140,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         DownloadCenter.restore(store)
-        // Always on: look for a new OTA, and for a new app release, every time the app opens.
-        if (device.isOnePlus) checkUpdate()
+        // On open only the app's own update is checked (popup). The OTA check runs when the person presses Check for update.
         viewModelScope.launch {
             appUpdate = AppUpdateChecker.check(ServiceLocator.http, com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME)
         }
