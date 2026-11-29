@@ -87,6 +87,4 @@ python3 tools/validate_catalog.py
 - Keep `Accept-Encoding: identity` and `If-Range` on resume.
 - Keep the source order: OnePlus direct, then Oxygen Updater.
 - Keep the OnePlus-only gate.
-- Ask a device only on its own region's server.
-- All in-app text stays in English.
-- 
+- Ask a device only on its own region's server
