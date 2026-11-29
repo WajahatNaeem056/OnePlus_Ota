@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
@@ -293,22 +294,21 @@ private fun LinkRow(title: String, sub: String, divider: Boolean, onClick: () ->
     }
 }
 
-private val ThemeBlue = Color(0xFF2979FF)
-
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, onClick: () -> Unit) {
     val bg by androidx.compose.animation.animateColorAsState(
-        if (on) ThemeBlue else Color.Transparent, androidx.compose.animation.core.tween(220), label = "themeBg")
+        if (on) MaterialTheme.colorScheme.primary else Color.Transparent, androidx.compose.animation.core.tween(220), label = "themeBg")
     val fg by androidx.compose.animation.animateColorAsState(
-        if (on) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f), androidx.compose.animation.core.tween(220), label = "themeFg")
+        if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f), androidx.compose.animation.core.tween(220), label = "themeFg")
     Column(
         Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(bg)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .heightIn(min = 56.dp).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.height(3.dp))
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.height(4.dp))
         Text(name, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

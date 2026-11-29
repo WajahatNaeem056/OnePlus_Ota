@@ -18,28 +18,50 @@ object AppUpdateChecker {
     /** Returns the update if a newer release exists, otherwise null (also null on any network or parse error). */
     suspend fun check(http: OkHttpClient, current: String): AppUpdate? = checkResult(http, current).getOrNull()
 
-    /** Like [check], but a network or parse error comes back as a failure instead of looking like "no update". */
+    /**
+     * Like [check], but a network or parse error comes back as a failure instead of looking like "no update".
+     * First tries the plain github.com redirect (no API rate limit), then falls back to the GitHub API.
+     */
     suspend fun checkResult(http: OkHttpClient, current: String): Result<AppUpdate?> = withContext(Dispatchers.IO) {
-        runCatching {
-            val req = Request.Builder().url(API).header("Accept", "application/vnd.github+json").build()
-            http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                val json = JSONObject(resp.body?.string() ?: error("empty body"))
-                val tag = json.optString("tag_name").removePrefix("v").trim()
-                if (tag.isEmpty() || !isNewer(tag, current)) return@use null
-                var apk: String? = null
-                val assets = json.optJSONArray("assets")
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val a = assets.optJSONObject(i) ?: continue
-                        if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
-                            apk = a.optString("browser_download_url").ifBlank { null }
-                            break
-                        }
+        runCatching { viaRedirect(http, current) }.recoverCatching { viaApi(http, current) }
+    }
+
+    /** github.com/.../releases/latest answers with a redirect to .../releases/tag/<tag>; it has no API rate limit. */
+    private fun viaRedirect(http: OkHttpClient, current: String): AppUpdate? {
+        val client = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
+        val req = Request.Builder().url(RELEASES_URL).head().build()
+        client.newCall(req).execute().use { resp ->
+            if (resp.code !in 300..399) error("HTTP ${resp.code}")
+            val loc = resp.header("Location") ?: error("no redirect")
+            // No release yet: it redirects to .../releases, which has no /tag/ part. That means "no update".
+            val tag = loc.substringAfter("/releases/tag/", "").substringBefore('?').substringBefore('#').trim('/')
+            val version = tag.removePrefix("v").trim()
+            if (version.isEmpty() || !isNewer(version, current)) return null
+            val base = "https://github.com/WajahatNaeem056/OnePlus_Ota/releases"
+            // release.yml publishes the APK as OnePlusOTA-v<versionName>.apk
+            return AppUpdate(version, "$base/tag/$tag", "$base/download/$tag/OnePlusOTA-v$version.apk")
+        }
+    }
+
+    private fun viaApi(http: OkHttpClient, current: String): AppUpdate? {
+        val req = Request.Builder().url(API).header("Accept", "application/vnd.github+json").build()
+        http.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+            val json = JSONObject(resp.body?.string() ?: error("empty body"))
+            val tag = json.optString("tag_name").removePrefix("v").trim()
+            if (tag.isEmpty() || !isNewer(tag, current)) return null
+            var apk: String? = null
+            val assets = json.optJSONArray("assets")
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val a = assets.optJSONObject(i) ?: continue
+                    if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
+                        apk = a.optString("browser_download_url").ifBlank { null }
+                        break
                     }
                 }
-                AppUpdate(tag, json.optString("html_url").ifBlank { RELEASES_URL }, apk)
             }
+            return AppUpdate(tag, json.optString("html_url").ifBlank { RELEASES_URL }, apk)
         }
     }
 
