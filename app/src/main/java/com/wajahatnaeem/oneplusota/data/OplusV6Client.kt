@@ -47,7 +47,7 @@ class OplusV6Client(private val http: OkHttpClient) {
         val protectedKey = Base64.getEncoder().encodeToString(rsa.doFinal(key))
 
         val envelope = JSONObject()
-            .put("cipher", Base64.getEncoder().encodeToString(aesCtr(bodyJson().toByteArray(Charsets.UTF_8), key, iv, Cipher.ENCRYPT_MODE)))
+            .put("cipher", Base64.getEncoder().encodeToString(aesCtr(bodyJson(dev).toByteArray(Charsets.UTF_8), key, iv, Cipher.ENCRYPT_MODE)))
             .put("iv", Base64.getEncoder().encodeToString(iv))
             .toString()
         val requestBody = JSONObject().put("params", envelope).toString()
@@ -115,8 +115,8 @@ class OplusV6Client(private val http: OkHttpClient) {
         return c.doFinal(data)
     }
 
-    /** Same body for every device: empty components = ask for the full package. */
-    private fun bodyJson(): String = JSONObject()
+    /** Empty components = ask for the full package. Patch levels are added only when the device has them. */
+    private fun bodyJson(dev: DeviceInfo): String = JSONObject()
         .put("components", JSONArray()).put("mode", 0).put("time", System.currentTimeMillis())
         .put("isSuportPki", false).put("isRooted", "0").put("isLocked", false).put("type", "1")
         .put("registrationId", "")
@@ -138,6 +138,11 @@ class OplusV6Client(private val http: OkHttpClient) {
             JSONObject().put("id", "").put("otaVersion", "").put("checkOtaVersionTime", -1)
                 .put("sotaVersion", "").put("checkSotaVersionTime", -1).put("tasteSotaVersion", ""),
         )
+        .apply {
+            // Only the phone's own values; catalog devices have none, so nothing is sent for them.
+            if (dev.securityPatch.isNotBlank()) put("securityPatch", dev.securityPatch)
+            if (dev.securityPatchVendor.isNotBlank()) put("securityPatchVendor", dev.securityPatchVendor)
+        }
         .toString()
 
     companion object {
