@@ -268,7 +268,7 @@ fun SettingsTab(vm: OtaViewModel) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             UpdateScheduler.options.forEach { (min, label) ->
                                 FilterChip(selected = vm.bgInterval == min, label = { Text(label) }, onClick = {
-                                    vm.setBgInterval(min)
+                                    vm.chooseBgInterval(min)
                                     if (min > 0 && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                                 })
                             }

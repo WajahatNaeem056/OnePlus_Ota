@@ -58,7 +58,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     var bgInterval by mutableIntStateOf(prefs.getInt("bg_interval", 0))
         private set
 
-    fun setBgInterval(minutes: Int) {
+    fun chooseBgInterval(minutes: Int) {
         bgInterval = minutes; prefs.edit().putInt("bg_interval", minutes).apply()
         UpdateScheduler.apply(app, minutes)
     }
