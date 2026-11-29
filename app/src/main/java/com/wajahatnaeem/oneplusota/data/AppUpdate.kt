@@ -16,12 +16,15 @@ object AppUpdateChecker {
     const val RELEASES_URL = "https://github.com/WajahatNaeem056/OnePlus_Ota/releases/latest"
 
     /** Returns the update if a newer release exists, otherwise null (also null on any network or parse error). */
-    suspend fun check(http: OkHttpClient, current: String): AppUpdate? = withContext(Dispatchers.IO) {
+    suspend fun check(http: OkHttpClient, current: String): AppUpdate? = checkResult(http, current).getOrNull()
+
+    /** Like [check], but a network or parse error comes back as a failure instead of looking like "no update". */
+    suspend fun checkResult(http: OkHttpClient, current: String): Result<AppUpdate?> = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder().url(API).header("Accept", "application/vnd.github+json").build()
             http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use null
-                val json = JSONObject(resp.body?.string() ?: return@use null)
+                if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                val json = JSONObject(resp.body?.string() ?: error("empty body"))
                 val tag = json.optString("tag_name").removePrefix("v").trim()
                 if (tag.isEmpty() || !isNewer(tag, current)) return@use null
                 var apk: String? = null
@@ -37,7 +40,7 @@ object AppUpdateChecker {
                 }
                 AppUpdate(tag, json.optString("html_url").ifBlank { RELEASES_URL }, apk)
             }
-        }.getOrNull()
+        }
     }
 
     /** Downloads [url] into [dest], reporting 0..100. Returns false on any failure. */

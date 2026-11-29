@@ -238,9 +238,9 @@ fun SettingsTab(vm: OtaViewModel) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Theme", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Theme", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         ThemeOption("AMOLED", AppIcons.Amoled, vm.themeMode == 3) { vm.setTheme(3) }
                         ThemeOption("Dark", AppIcons.Dark, vm.themeMode == 2) { vm.setTheme(2) }
                         ThemeOption("Auto", AppIcons.Auto, vm.themeMode == 0) { vm.setTheme(0) }
@@ -249,6 +249,47 @@ fun SettingsTab(vm: OtaViewModel) {
                 }
             }
         }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("About", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column {
+                            Text("OnePlus OTA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                            Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        vm.updateCheckMsg?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary) }
+                        Button(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.fillMaxWidth().height(36.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                            Text(if (vm.checkingApp) "Checking…" else "Check for updates", fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Source code and developer", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        LinkRow("Source code", "WajahatNaeem056/OnePlus_Ota", false) { vm.openSource() }
+                        LinkRow("Developer", "WajahatNaeem056", true) { vm.openDeveloper() }
+                        LinkRow("Telegram community", "Join the channel", true) { vm.openTelegram() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(title: String, sub: String, divider: Boolean, onClick: () -> Unit) {
+    if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp)
+            Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("↗", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -261,9 +302,9 @@ private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String
     val fg by androidx.compose.animation.animateColorAsState(
         if (on) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f), androidx.compose.animation.core.tween(220), label = "themeFg")
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(bg)
+        Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(bg)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))

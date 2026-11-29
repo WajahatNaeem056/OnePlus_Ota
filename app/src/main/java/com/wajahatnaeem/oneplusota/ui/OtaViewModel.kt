@@ -54,6 +54,27 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
+    var checkingApp by mutableStateOf(false)
+        private set
+    var updateCheckMsg by mutableStateOf<String?>(null)
+        private set
+
+    /** Manual app-update check from Settings. A newer release opens the usual update popup. */
+    fun checkAppUpdate() {
+        if (checkingApp) return
+        viewModelScope.launch {
+            checkingApp = true; updateCheckMsg = null
+            AppUpdateChecker.checkResult(ServiceLocator.http, com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME)
+                .onSuccess { if (it != null) appUpdate = it else updateCheckMsg = "You're on the latest version" }
+                .onFailure { updateCheckMsg = "Couldn't check. Check your connection and try again." }
+            checkingApp = false
+        }
+    }
+
+    fun openSource() = openUrl("https://github.com/WajahatNaeem056/OnePlus_Ota")
+    fun openDeveloper() = openUrl("https://github.com/WajahatNaeem056")
+    fun openTelegram() = openUrl("https://t.me/JerryTweaks")
+
     fun dismissAppUpdate() { appUpdate = null; updateError = null }
 
     /** -1 = not downloading, 0..100 = downloading the new APK. */
