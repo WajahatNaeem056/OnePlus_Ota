@@ -182,8 +182,8 @@ private fun Root(vm: OtaViewModel) {
 @Composable
 private fun FloatingBar(selected: Int, onSelect: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
-        Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp, shadowElevation = 6.dp) {
-            Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Surface(Modifier.fillMaxWidth(0.9f), shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp, shadowElevation = 6.dp) {
+            Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 BarItem(0, selected, AppIcons.MyPhone, "My phone", onSelect)
                 BarItem(1, selected, AppIcons.Devices, "Devices", onSelect)
                 BarItem(2, selected, AppIcons.Extract, "Extract", onSelect)
