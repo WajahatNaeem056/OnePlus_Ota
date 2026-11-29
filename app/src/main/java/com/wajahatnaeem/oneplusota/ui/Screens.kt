@@ -58,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import kotlinx.coroutines.delay
+import com.wajahatnaeem.oneplusota.background.UpdateScheduler
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -192,14 +193,21 @@ fun OtherTab(vm: OtaViewModel) {
                     q.isEmpty() || "${d.name} ${v.code} ${v.label} ${v.productModel} ${v.productName.orEmpty()}".lowercase().contains(q)
                 }
             items(rows) { (d, v) ->
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                val mine = vm.isMyDevice(v)
+                val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                     .clickable { vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        Chip(v.code)
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = titleColor)
+                            Chip(v.code)
+                        }
+                        Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                            color = if (mine) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (mine) Icon(AppIcons.Star, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
             if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
@@ -246,6 +254,26 @@ fun SettingsTab(vm: OtaViewModel) {
                         ThemeOption("Dark", AppIcons.Dark, vm.themeMode == 2) { vm.setTheme(2) }
                         ThemeOption("Auto", AppIcons.Auto, vm.themeMode == 0) { vm.setTheme(0) }
                         ThemeOption("Light", AppIcons.Light, vm.themeMode == 1) { vm.setTheme(1) }
+                    }
+                }
+            }
+        }
+        item {
+            val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Background check", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Check for a new OTA in the background and get a notification.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            UpdateScheduler.options.forEach { (min, label) ->
+                                FilterChip(selected = vm.bgInterval == min, label = { Text(label) }, onClick = {
+                                    vm.setBgInterval(min)
+                                    if (min > 0 && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                })
+                            }
+                        }
+                        Text("Android decides the exact time, so a check can come a little late when the battery is low.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -394,14 +422,14 @@ private fun FoldCard(title: String, content: @Composable () -> Unit) {
     }
 }
 
-private enum class UpdateState { UpToDate, Available, Unknown }
+internal enum class UpdateState { UpToDate, Available, Unknown }
 
 /** First number group of a version like CPH2691_17.0.0.105(EX01C30P01) -> [17, 0, 0, 105]. The "(EX01...)" tail is ignored. */
 private fun versionCore(v: String): List<Long> =
     Regex("\\d+").findAll(v.substringAfter('_').substringBefore('(')).map { it.value.toLongOrNull() ?: 0L }.toList()
 
 /** Is the newest full package newer than what this phone runs? Unknown when either side has no readable version. */
-private fun updateState(dev: DeviceInfo, pkg: OtaPackage): UpdateState {
+internal fun updateState(dev: DeviceInfo, pkg: OtaPackage): UpdateState {
     if (pkg.otaVersion?.equals(dev.otaVersion, ignoreCase = true) == true) return UpdateState.UpToDate
     val cur = versionCore(dev.fullOsVersion.ifBlank { dev.displayVersion })
     val new = versionCore(pkg.version)

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wajahatnaeem.oneplusota.ServiceLocator
+import com.wajahatnaeem.oneplusota.background.UpdateScheduler
 import com.wajahatnaeem.oneplusota.data.AppUpdate
 import com.wajahatnaeem.oneplusota.data.AppUpdateChecker
 import com.wajahatnaeem.oneplusota.data.CatalogDevice
@@ -52,6 +53,15 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Newer app release found on GitHub (shown as a popup on open); null = none or dismissed. */
     var appUpdate by mutableStateOf<AppUpdate?>(null)
         private set
+
+    /** Background check interval in minutes; 0 = off. */
+    var bgInterval by mutableIntStateOf(prefs.getInt("bg_interval", 0))
+        private set
+
+    fun setBgInterval(minutes: Int) {
+        bgInterval = minutes; prefs.edit().putInt("bg_interval", minutes).apply()
+        UpdateScheduler.apply(app, minutes)
+    }
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
     var checkingApp by mutableStateOf(false)
@@ -168,6 +178,11 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun setRegion(id: Int?) { regionId = id }
+
+    /** True for the catalog row that is this phone: same model number and same region build. */
+    fun isMyDevice(v: CatalogVariant): Boolean = !v.conflict && device.isOnePlus &&
+        (v.productName.equals(device.product, true) ||
+            (v.productModel.equals(device.model, true) && v.regionId == device.regionId))
 
     /** Device as it will be queried on the Update tab (region override applied). */
     val updateSpec: DeviceInfo get() = device.copy(regionId = regionId ?: device.regionId)
