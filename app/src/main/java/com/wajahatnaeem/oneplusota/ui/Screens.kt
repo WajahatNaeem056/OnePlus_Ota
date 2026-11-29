@@ -248,20 +248,6 @@ fun SettingsTab(vm: OtaViewModel) {
                 }
             }
         }
-        item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Auto check for updates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        Text("Check by itself when the app opens. When off, it checks only when you press Check for update.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(checked = vm.autoCheck, onCheckedChange = { vm.changeAutoCheck(it) })
-                }
-            }
-        }
     }
 }
 

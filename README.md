@@ -29,7 +29,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 - **Partition extraction** from a link (only the needed parts are fetched using HTTP Range) or from a local OTA `.zip`, with search and multi-select. Output goes to `Downloads/OnePlusOTA/<OTA name>/`.
 - **ARB check**: reads the anti-rollback index from the OTA's `xbl_config`.
 - **OnePlus-only**: the app works only on OnePlus devices.
-- **Settings**: theme, and auto check for updates on app open.
+- **Settings**: theme. The app always checks for a new OTA and a new app release on open.
 
 ### Tabs
 
@@ -38,7 +38,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 | Update | Detects your device and region, checks for the latest full OTA. Changelog, download link (copy), Download / Pause / Resume / Cancel. |
 | Other | Flat per-region device list with search, to fetch OTA for other OnePlus devices. |
 | Extract | Partition extraction from a link or a local zip. |
-| Settings | Theme and auto check. |
+| Settings | Theme. |
 
 ## How it works
 

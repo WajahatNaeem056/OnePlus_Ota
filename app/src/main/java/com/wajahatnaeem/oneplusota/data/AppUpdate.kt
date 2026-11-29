@@ -1,0 +1,84 @@
+package com.wajahatnaeem.oneplusota.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.io.File
+
+/** A newer app release found on GitHub. [apkUrl] is the APK attached to that release (null if none). */
+data class AppUpdate(val version: String, val url: String, val apkUrl: String?)
+
+/** Looks up the latest GitHub release of this app, tells if it is newer, and downloads its APK. */
+object AppUpdateChecker {
+    private const val API = "https://api.github.com/repos/WajahatNaeem056/OnePlus_Ota/releases/latest"
+    const val RELEASES_URL = "https://github.com/WajahatNaeem056/OnePlus_Ota/releases/latest"
+
+    /** Returns the update if a newer release exists, otherwise null (also null on any network or parse error). */
+    suspend fun check(http: OkHttpClient, current: String): AppUpdate? = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder().url(API).header("Accept", "application/vnd.github+json").build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val json = JSONObject(resp.body?.string() ?: return@use null)
+                val tag = json.optString("tag_name").removePrefix("v").trim()
+                if (tag.isEmpty() || !isNewer(tag, current)) return@use null
+                var apk: String? = null
+                val assets = json.optJSONArray("assets")
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val a = assets.optJSONObject(i) ?: continue
+                        if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
+                            apk = a.optString("browser_download_url").ifBlank { null }
+                            break
+                        }
+                    }
+                }
+                AppUpdate(tag, json.optString("html_url").ifBlank { RELEASES_URL }, apk)
+            }
+        }.getOrNull()
+    }
+
+    /** Downloads [url] into [dest], reporting 0..100. Returns false on any failure. */
+    suspend fun download(http: OkHttpClient, url: String, dest: File, onProgress: (Int) -> Unit): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                dest.parentFile?.mkdirs()
+                http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
+                    val body = resp.body
+                    if (!resp.isSuccessful || body == null) return@use false
+                    val total = body.contentLength()
+                    var done = 0L
+                    var last = -1
+                    body.byteStream().use { input ->
+                        dest.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                done += n
+                                if (total > 0) {
+                                    val p = (done * 100 / total).toInt().coerceIn(0, 100)
+                                    if (p != last) { last = p; onProgress(p) }
+                                }
+                            }
+                        }
+                    }
+                    total <= 0 || done == total
+                }
+            }.getOrDefault(false)
+        }
+
+    private fun isNewer(latest: String, current: String): Boolean {
+        val a = latest.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val b = current.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+}

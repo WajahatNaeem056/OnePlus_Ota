@@ -39,6 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -147,6 +151,25 @@ private fun Root(vm: OtaViewModel) {
             }
         }
         if (vm.device.isOnePlus) Box(Modifier.align(Alignment.BottomCenter)) { FloatingBar(tab) { tab = it } }
+    }
+    vm.appUpdate?.let { u ->
+        val downloading = vm.updateProgress >= 0
+        AlertDialog(
+            onDismissRequest = { if (!downloading) vm.dismissAppUpdate() },
+            title = { Text("New app update found") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Version ${u.version} is available on GitHub. Update to get the latest fixes and features.")
+                    if (downloading) {
+                        LinearProgressIndicator(progress = { vm.updateProgress / 100f }, modifier = Modifier.fillMaxWidth())
+                        Text("Downloading ${vm.updateProgress}%")
+                    }
+                    vm.updateError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = { TextButton(onClick = vm::startAppUpdate, enabled = !downloading) { Text(if (downloading) "Downloading…" else "Update") } },
+            dismissButton = { TextButton(onClick = vm::dismissAppUpdate, enabled = !downloading) { Text("Later") } },
+        )
     }
 }
 

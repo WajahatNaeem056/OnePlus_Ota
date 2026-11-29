@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.wajahatnaeem.oneplusota.ServiceLocator
+import com.wajahatnaeem.oneplusota.data.AppUpdate
+import com.wajahatnaeem.oneplusota.data.AppUpdateChecker
 import com.wajahatnaeem.oneplusota.data.CatalogDevice
 import com.wajahatnaeem.oneplusota.data.CatalogVariant
 import com.wajahatnaeem.oneplusota.data.CheckResult
@@ -47,12 +49,50 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     /** 0 = follow the system, 1 = light, 2 = dark */
     var themeMode by mutableIntStateOf(prefs.getInt("theme", 0))
         private set
-    /** Off by default: the update check only runs when the button is pressed. */
-    var autoCheck by mutableStateOf(prefs.getBoolean("auto_check", false))
+    /** Newer app release found on GitHub (shown as a popup on open); null = none or dismissed. */
+    var appUpdate by mutableStateOf<AppUpdate?>(null)
         private set
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
-    fun changeAutoCheck(on: Boolean) { autoCheck = on; prefs.edit().putBoolean("auto_check", on).apply() }
+    fun dismissAppUpdate() { appUpdate = null; updateError = null }
+
+    /** -1 = not downloading, 0..100 = downloading the new APK. */
+    var updateProgress by mutableIntStateOf(-1)
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+
+    /** Downloads the new APK from the GitHub release and opens the system installer. */
+    fun startAppUpdate() {
+        val u = appUpdate ?: return
+        if (updateProgress >= 0) return
+        val apk = u.apkUrl
+        if (apk == null) { openUrl(u.url); dismissAppUpdate(); return }
+        if (!app.packageManager.canRequestPackageInstalls()) {
+            updateError = "Allow \"Install unknown apps\" for this app, then tap Update again."
+            openUrl(null, android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                android.net.Uri.parse("package:${app.packageName}")))
+            return
+        }
+        viewModelScope.launch {
+            updateError = null; updateProgress = 0
+            val file = File(app.cacheDir, "updates/OnePlusOTA-update.apk")
+            val ok = AppUpdateChecker.download(ServiceLocator.http, apk, file) { updateProgress = it }
+            updateProgress = -1
+            if (ok) {
+                val uri = androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
+                app.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                dismissAppUpdate()
+            } else updateError = "Download failed. Check your connection and tap Update again."
+        }
+    }
+
+    private fun openUrl(url: String?, intent: android.content.Intent? = null) {
+        val i = intent ?: android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+        runCatching { app.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     /** null = auto-detect */
     var regionId by mutableStateOf<Int?>(null)
@@ -100,8 +140,11 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         DownloadCenter.restore(store)
-        // Only when the person turned "Auto check for updates" on in Settings.
-        if (device.isOnePlus && autoCheck) checkUpdate()
+        // Always on: look for a new OTA, and for a new app release, every time the app opens.
+        if (device.isOnePlus) checkUpdate()
+        viewModelScope.launch {
+            appUpdate = AppUpdateChecker.check(ServiceLocator.http, com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME)
+        }
     }
 
     fun setRegion(id: Int?) { regionId = id }
