@@ -46,7 +46,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // ---- settings (kept on the phone) ------------------------------------------------------------
     private val prefs = app.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-    /** 0 = follow the system, 1 = light, 2 = dark */
+    /** 0 = auto (follow the system), 1 = light, 2 = dark, 3 = AMOLED (pure black) */
     var themeMode by mutableIntStateOf(prefs.getInt("theme", 0))
         private set
     /** Newer app release found on GitHub (shown as a popup on open); null = none or dismissed. */

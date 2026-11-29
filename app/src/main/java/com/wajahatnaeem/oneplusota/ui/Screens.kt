@@ -232,19 +232,27 @@ fun SettingsTab(vm: OtaViewModel) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Theme", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                    Column {
-                        listOf(0 to "System default", 1 to "Light", 2 to "Dark").forEach { (mode, name) ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { vm.setTheme(mode) },
-                                verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = vm.themeMode == mode, onClick = { vm.setTheme(mode) })
-                                Text(name, style = MaterialTheme.typography.bodyLarge)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Theme", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf(Triple(3, "AMOLED", AppIcons.Amoled), Triple(2, "Dark", AppIcons.Dark), Triple(0, "Auto", AppIcons.Auto), Triple(1, "Light", AppIcons.Light))
+                        .forEach { (mode, name, icon) ->
+                            val on = vm.themeMode == mode
+                            val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                    .clickable { vm.setTheme(mode) }.padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Icon(icon, contentDescription = name, tint = fg, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Text(name, color = fg, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
                             }
                         }
-                    }
                 }
             }
         }

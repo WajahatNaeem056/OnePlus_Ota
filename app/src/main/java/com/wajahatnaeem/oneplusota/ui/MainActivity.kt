@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val dark = when (vm.themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+            val dark = when (vm.themeMode) { 1 -> false; 2, 3 -> true; else -> isSystemInDarkTheme() }
             val view = LocalView.current
             // Keep status / navigation bar icons readable when the app theme differs from the system theme.
             SideEffect {
@@ -85,11 +85,17 @@ class MainActivity : ComponentActivity() {
                 c.isAppearanceLightNavigationBars = !dark
             }
             val ctx = LocalContext.current
-            val scheme = when {
+            val base = when {
                 Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
                 dark -> darkColorScheme()
                 else -> lightColorScheme()
             }
+            // AMOLED: pure black backgrounds, with slightly lifted cards so they stay readable.
+            val scheme = if (vm.themeMode == 3) base.copy(
+                background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+                surfaceContainerLow = Color(0xFF0A0A0A), surfaceContainer = Color(0xFF121212),
+                surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222),
+            ) else base
             MaterialTheme(colorScheme = scheme) {
                 Surface(Modifier.fillMaxSize()) { Root(vm) }
             }
