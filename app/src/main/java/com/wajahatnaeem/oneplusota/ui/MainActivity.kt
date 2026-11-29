@@ -1,7 +1,11 @@
 package com.wajahatnaeem.oneplusota.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -72,15 +77,37 @@ import androidx.compose.ui.input.pointer.pointerInput
 
 class MainActivity : ComponentActivity() {
     private val vm: OtaViewModel by viewModels()
+    private var showBgPrompt by mutableStateOf(false)
+
+    // First launch only: without this exemption the system throttles the download once the app is closed.
+    private fun maybeAskBackground() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val pm = getSystemService(PowerManager::class.java)
+        if (!prefs.getBoolean("bg_prompt_done", false) && !pm.isIgnoringBatteryOptimizations(packageName)) showBgPrompt = true
+    }
+
+    private fun closeBgPrompt(request: Boolean) {
+        getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("bg_prompt_done", true).apply()
+        showBgPrompt = false
+        if (!request) return
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The background check is on by default, so ask for notification permission once (Android 13+) unless it was switched off.
+        // The background-running prompt comes right after, so the two system dialogs never stack.
         if (Build.VERSION.SDK_INT >= 33 &&
             getSharedPreferences("settings", MODE_PRIVATE).getBoolean("bg_enabled", true) &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { maybeAskBackground() }
                 .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            maybeAskBackground()
         }
         setContent {
             val dark = when (vm.themeMode) { 1 -> false; 2, 3 -> true; else -> isSystemInDarkTheme() }
@@ -105,6 +132,18 @@ class MainActivity : ComponentActivity() {
             ) else base
             MaterialTheme(colorScheme = scheme) {
                 Surface(Modifier.fillMaxSize()) { Root(vm) }
+                if (showBgPrompt) AlertDialog(
+                    onDismissRequest = { closeBgPrompt(false) },
+                    title = { Text("Allow background running") },
+                    text = {
+                        Text(
+                            "To keep downloads fast after you leave the app, allow OnePlus OTA to run in the background without battery restrictions. " +
+                                "Otherwise Android can slow down or stop the download once the app is closed.",
+                        )
+                    },
+                    confirmButton = { TextButton(onClick = { closeBgPrompt(true) }) { Text("Allow") } },
+                    dismissButton = { TextButton(onClick = { closeBgPrompt(false) }) { Text("Not now") } },
+                )
             }
         }
     }
