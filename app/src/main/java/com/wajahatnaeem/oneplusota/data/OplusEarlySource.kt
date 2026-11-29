@@ -55,8 +55,12 @@ class OplusEarlySource(private val v6: OplusV6Client, private val parser: OplusC
             return@withContext SourceOutcome.Found(best.pkg!!)
         }
         val answered = probes.any { it.err == null }
-        val msg = probes.firstNotNullOfOrNull { it.json?.let(parser::describe) }
-            ?: probes.firstNotNullOfOrNull { it.err } ?: "no answer"
+        // One short result per build letter, plus the first raw reply, so an unknown code can be read from the log.
+        val perLetter = letters.zip(probes).joinToString("; ") { (l, p) ->
+            "$l: " + (p.json?.let(parser::describe) ?: p.err ?: "no answer")
+        }
+        val raw = probes.firstNotNullOfOrNull { it.json }?.toString()?.take(400)
+        val msg = if (raw == null) perLetter else "$perLetter | raw: $raw"
         if (answered) SourceOutcome.NoUpdate("Early Access: $msg") else SourceOutcome.Error("Early Access: $msg")
     }
 
