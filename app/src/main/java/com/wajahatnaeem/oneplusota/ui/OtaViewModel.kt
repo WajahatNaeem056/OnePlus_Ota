@@ -60,7 +60,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init { applyBackgroundCheck() }
 
-    fun setBgEnabled(on: Boolean) {
+    fun changeBgEnabled(on: Boolean) {
         bgEnabled = on; prefs.edit().putBoolean("bg_enabled", on).apply()
         applyBackgroundCheck()
     }

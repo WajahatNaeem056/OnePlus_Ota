@@ -270,7 +270,7 @@ fun SettingsTab(vm: OtaViewModel) {
                             checked = vm.bgEnabled,
                             modifier = Modifier.scale(0.75f),
                             onCheckedChange = {
-                                vm.setBgEnabled(it)
+                                vm.changeBgEnabled(it)
                                 if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                             },
                         )
