@@ -20,7 +20,7 @@ data class CatalogVariant(val region: String, val productModel: String, val prod
     val code: String get() = if (region.startsWith("Genshin", true)) "CN Genshin" else region.uppercase()
     /** Model number shown under the name, e.g. CPH2645EEA. */
     val modelShown: String get() = productName ?: productModel
-    val label: String get() = when (region.uppercase()) { "GLO" -> "Global / NA"; "EU" -> "EU"; "IN" -> "India"; "CN" -> "China"; else -> region }
+    val label: String get() = when (region.uppercase()) { "GLO" -> "Global"; "EU" -> "EU"; "IN" -> "India"; "CN" -> "China"; else -> region }
 
     /** Region tag used in the build string. */
     val nvTag: String get() = when {
@@ -46,7 +46,7 @@ data class CatalogDevice(val name: String, val android: String, val variants: Li
 
 /**
  * Device list = devices/oneplus.json from this app's own repo, fetched at runtime and cached; a copy ships inside the app as the last fallback.
- * The catalog has no separate "NA" entry: North-America units are served as Global.
+ * North America (NA) is not supported: NA units use different model numbers than Global, so they are never served as Global.
  */
 class DeviceCatalog(private val http: OkHttpClient) {
     private val url = "https://raw.githubusercontent.com/WajahatNaeem056/OnePlus_Ota/main/devices/oneplus.json"

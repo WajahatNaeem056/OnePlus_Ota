@@ -74,6 +74,7 @@ object DeviceReader {
             regionMark.startsWith("CN") -> 1
             regionMark.startsWith("IN") -> 2
             regionMark.startsWith("EU") -> 3
+            regionMark.startsWith("NA") -> -1
             else -> 0
         }
         return DeviceInfo(
