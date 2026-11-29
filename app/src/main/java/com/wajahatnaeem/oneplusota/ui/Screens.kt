@@ -307,8 +307,7 @@ private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(4.dp))
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.padding(top = 5.dp).size(20.dp))
         Text(name, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
