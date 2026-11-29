@@ -136,7 +136,7 @@ fun UpdateTab(vm: OtaViewModel) {
                 Text(if (vm.check == CheckUi.Loading) "Checking across update servers…" else if (vm.check is CheckUi.Result) "Check again" else "Check for update")
             }
         }
-        item { CheckCard(vm, vm.check, false, vm.checkedAt, current = vm.device, dl = dl) { start(it, vm.updateSpec) } }
+        item { CheckCard(vm, vm.check, false, vm.checkedAt, isCn = vm.updateSpec.regionId == 1, current = vm.device, dl = dl) { start(it, vm.updateSpec) } }
         if (vm.check.foundPkg()?.let { dl.isFor(it) } != true) item { DownloadCard(vm, dl) }
         vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
@@ -215,7 +215,7 @@ fun OtherTab(vm: OtaViewModel) {
                 }
             }
             item {
-                CheckCard(vm, vm.otherCheck, true, vm.otherCheckedAt, dl = dl) { pkg -> vm.otherSpec?.let { start(pkg, it) } }
+                CheckCard(vm, vm.otherCheck, true, vm.otherCheckedAt, isCn = vm.otherSpec?.regionId == 1, dl = dl) { pkg -> vm.otherSpec?.let { start(pkg, it) } }
             }
             if (vm.otherCheck.foundPkg()?.let { dl.isFor(it) } != true) item { DownloadCard(vm, dl) }
             vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
@@ -382,7 +382,7 @@ private fun CheckingIndicator() {
 }
 
 @Composable
-private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedAt: Long, current: DeviceInfo? = null, dl: DlState = DlState.Idle, onDownload: (OtaPackage) -> Unit) {
+private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedAt: Long, isCn: Boolean = false, current: DeviceInfo? = null, dl: DlState = DlState.Idle, onDownload: (OtaPackage) -> Unit) {
     val ctx = LocalContext.current
     when (state) {
         CheckUi.Idle -> {}
@@ -434,7 +434,8 @@ private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedA
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
                     }
                     r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
-                    r.pkg.changelogUrl?.let { u ->
+                    // Official changelog page is mostly Chinese, so only CN builds get the button. IN/EU/Global use the backup-server changelog above.
+                    r.pkg.changelogUrl?.takeIf { isCn }?.let { u ->
                         OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
                             Text("Open official changelog")
                         }
