@@ -119,7 +119,7 @@ class OplusV6Client(private val http: OkHttpClient) {
     private fun bodyJson(): String = JSONObject()
         .put("components", JSONArray()).put("mode", 0).put("time", System.currentTimeMillis())
         .put("isSuportPki", false).put("isRooted", "0").put("isLocked", false).put("type", "1")
-        .put("registrationId", "").put("securityPatch", "").put("securityPatchVendor", "")
+        .put("registrationId", "")
         .put("strategyVersion", "9").put("customizeName", "").put("customizeType", "")
         .put("supportDLTaste", "1")
         .put("cota", JSONObject().put("cotaVersion", "").put("cotaVersionName", "").put("buildType", "user"))
