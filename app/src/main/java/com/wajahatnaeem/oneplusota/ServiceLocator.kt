@@ -34,8 +34,7 @@ object ServiceLocator {
         SourceChain(
             listOf(
                 listOf(OplusEarlySource(oplusV6Client, oplusClient)),
-                listOf(OplusDirectSource(oplusClient)),
-                listOf(OxygenUpdaterSource(http)),
+                listOf(OplusDirectSource(oplusClient), OxygenUpdaterSource(http)),
             ),
             linkResolver,
         )
