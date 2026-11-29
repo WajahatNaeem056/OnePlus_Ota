@@ -239,8 +239,8 @@ fun SettingsTab(vm: OtaViewModel) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Theme", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp, shadowElevation = 6.dp) {
-                    Row(Modifier.fillMaxWidth().padding(5.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         ThemeOption("AMOLED", AppIcons.Amoled, vm.themeMode == 3) { vm.setTheme(3) }
                         ThemeOption("Dark", AppIcons.Dark, vm.themeMode == 2) { vm.setTheme(2) }
                         ThemeOption("Auto", AppIcons.Auto, vm.themeMode == 0) { vm.setTheme(0) }
@@ -259,16 +259,16 @@ private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String
     val bg by androidx.compose.animation.animateColorAsState(
         if (on) ThemeBlue else Color.Transparent, androidx.compose.animation.core.tween(220), label = "themeBg")
     val fg by androidx.compose.animation.animateColorAsState(
-        if (on) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, androidx.compose.animation.core.tween(220), label = "themeFg")
+        if (on) Color.White else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f), androidx.compose.animation.core.tween(220), label = "themeFg")
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(bg)
+        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(bg)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(vertical = 11.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(name, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.height(3.dp))
+        Text(name, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
