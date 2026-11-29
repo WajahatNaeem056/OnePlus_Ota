@@ -29,12 +29,11 @@ object ServiceLocator {
         com.wajahatnaeem.oneplusota.data.DeviceCatalog(http)
     }
 
-    /** The device's own region gateway + the backup source together, newest verified package wins. No other-region fallback. */
+    /** Early Access + the device's own region gateway + the backup source together, newest verified package wins. No other-region fallback. */
     val chain: SourceChain by lazy {
         SourceChain(
             listOf(
-                listOf(OplusEarlySource(oplusV6Client, oplusClient)),
-                listOf(OplusDirectSource(oplusClient), OxygenUpdaterSource(http)),
+                listOf(OplusEarlySource(oplusV6Client, oplusClient), OplusDirectSource(oplusClient), OxygenUpdaterSource(http)),
             ),
             linkResolver,
         )
