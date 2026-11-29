@@ -75,6 +75,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The background check is on by default, so ask for notification permission once (Android 13+) unless it was switched off.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            getSharedPreferences("settings", MODE_PRIVATE).getBoolean("bg_enabled", true) &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+                .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             val dark = when (vm.themeMode) { 1 -> false; 2, 3 -> true; else -> isSystemInDarkTheme() }
             val view = LocalView.current

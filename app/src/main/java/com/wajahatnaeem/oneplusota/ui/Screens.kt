@@ -62,6 +62,7 @@ import com.wajahatnaeem.oneplusota.background.UpdateScheduler
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -263,17 +264,16 @@ fun SettingsTab(vm: OtaViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Background check", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                 Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Check for a new OTA in the background and get a notification.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            UpdateScheduler.options.forEach { (min, label) ->
-                                FilterChip(selected = vm.bgInterval == min, label = { Text(label) }, onClick = {
-                                    vm.chooseBgInterval(min)
-                                    if (min > 0 && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                })
-                            }
-                        }
-                        Text("Android decides the exact time, so a check can come a little late when the battery is low.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Check for a new OTA every 6 hours", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = vm.bgEnabled,
+                            modifier = Modifier.scale(0.75f),
+                            onCheckedChange = {
+                                vm.setBgEnabled(it)
+                                if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            },
+                        )
                     }
                 }
             }

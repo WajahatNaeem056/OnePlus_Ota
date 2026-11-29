@@ -14,6 +14,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -32,6 +34,17 @@ object UpdateScheduler {
     /** minutes to label. 0 = off. Android's minimum for periodic work is 15 minutes. */
     val options = listOf(0 to "Off", 15 to "15 min", 30 to "30 min", 60 to "1 h", 180 to "3 h", 360 to "6 h", 720 to "12 h", 1440 to "24 h")
     private const val NAME = "ota_background_check"
+    private const val NOW = "ota_check_now"
+    /** Background check is ON by default (6 hours). Android may still run it a little late to save battery. */
+    const val DEFAULT_MINUTES = 360
+
+    /** One check right away (not waiting for the first interval). Already-notified versions are never repeated. */
+    fun checkNow(ctx: Context) {
+        val req = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(ctx.applicationContext).enqueueUniqueWork(NOW, ExistingWorkPolicy.KEEP, req)
+    }
 
     fun apply(ctx: Context, minutes: Int) {
         val wm = WorkManager.getInstance(ctx.applicationContext)
@@ -46,6 +59,8 @@ object UpdateScheduler {
 /** Looks up the newest full OTA for this phone and posts one notification per new version. */
 class UpdateCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
+        val enabled = applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("bg_enabled", true)
+        if (!enabled) return Result.success() // switched off in Settings: do nothing
         val dev = DeviceReader.read()
         if (!dev.isOnePlus) return Result.success()
         val pkg = (ServiceLocator.chain.check(dev, fullOnly = true) as? CheckResult.Found)?.pkg

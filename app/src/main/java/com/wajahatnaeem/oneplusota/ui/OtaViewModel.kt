@@ -54,13 +54,20 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     var appUpdate by mutableStateOf<AppUpdate?>(null)
         private set
 
-    /** Background check interval in minutes; 0 = off. */
-    var bgInterval by mutableIntStateOf(prefs.getInt("bg_interval", 0))
+    /** Background check: on by default (every 6 hours). Turning it off cancels the schedule, so nothing runs. */
+    var bgEnabled by mutableStateOf(prefs.getBoolean("bg_enabled", true))
         private set
 
-    fun chooseBgInterval(minutes: Int) {
-        bgInterval = minutes; prefs.edit().putInt("bg_interval", minutes).apply()
-        UpdateScheduler.apply(app, minutes)
+    init { applyBackgroundCheck() }
+
+    fun setBgEnabled(on: Boolean) {
+        bgEnabled = on; prefs.edit().putBoolean("bg_enabled", on).apply()
+        applyBackgroundCheck()
+    }
+
+    private fun applyBackgroundCheck() {
+        if (bgEnabled) { UpdateScheduler.apply(app, UpdateScheduler.DEFAULT_MINUTES); UpdateScheduler.checkNow(app) }
+        else UpdateScheduler.apply(app, 0)
     }
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
