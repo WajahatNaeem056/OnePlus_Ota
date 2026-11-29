@@ -391,28 +391,28 @@ private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedA
             is CheckResult.Found -> {
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(checkedAt) { now = System.currentTimeMillis(); while (true) { delay(20_000); now = System.currentTimeMillis() } }
-                val inner = MaterialTheme.colorScheme.surfaceContainerLow
                 val us = if (other || current == null) UpdateState.Unknown else updateState(current, r.pkg)
                 val green = if (isSystemInDarkTheme()) Color(0xFF81C995) else Color(0xFF1E8E3E)
                 val headColor = if (us == UpdateState.UpToDate) green else MaterialTheme.colorScheme.primary
                 val headText = when (us) {
                     UpdateState.UpToDate -> "Your system is up to date"
-                    UpdateState.Available -> "System update available"
+                    UpdateState.Available -> "New update found"
                     UpdateState.Unknown -> "Update found"
                 }
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(AppIcons.CheckCircle, null, Modifier.size(22.dp), tint = headColor)
-                            Spacer(Modifier.width(10.dp))
-                            Text(headText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                                color = headColor, modifier = Modifier.weight(1f))
-                            if (checkedAt > 0) Text(agoLabel(checkedAt, now), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(inner).padding(18.dp)) {
-                            Text("Latest full OTA", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val cardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Status line: plain row, no box
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (us == UpdateState.UpToDate) AppIcons.CheckCircle else AppIcons.UpdateAvailable, null, Modifier.size(22.dp), tint = headColor)
+                        Spacer(Modifier.width(10.dp))
+                        Text(headText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            color = headColor, modifier = Modifier.weight(1f))
+                        if (checkedAt > 0) Text(agoLabel(checkedAt, now), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    // Latest package card (version, chips, download)
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = cardColors) {
+                        Column(Modifier.padding(18.dp)) {
                             Text(r.pkg.version, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                             FlowRow(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -428,18 +428,20 @@ private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedA
                                 Text("Download")
                             }
                         }
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(inner).padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
-                        r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
-                        r.pkg.changelogUrl?.let { u ->
-                            OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Open official changelog")
-                            }
+                    }
+                    // Download link card
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = cardColors) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
+                    }
+                    r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
+                    r.pkg.changelogUrl?.let { u ->
+                        OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Open official changelog")
                         }
-                        if (r.notes.isNotEmpty()) FoldCard("Source log") {
-                            Text(r.notes.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    }
+                    if (r.notes.isNotEmpty()) FoldCard("Source log") {
+                        Text(r.notes.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

@@ -1,6 +1,7 @@
 package com.wajahatnaeem.oneplusota.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -8,11 +9,16 @@ import androidx.compose.ui.unit.dp
 
 /** Small Material-style icons drawn from path data, so no extra icon dependency is needed. */
 object AppIcons {
-    private fun icon(name: String, path: String): ImageVector =
+    private fun icon(name: String, path: String, evenOdd: Boolean = false): ImageVector =
         ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
-            .addPath(pathData = PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
+            .addPath(pathData = PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black),
+                pathFillType = if (evenOdd) PathFillType.EvenOdd else PathFillType.NonZero)
             .build()
 
+    /** "My phone": rounded phone body with a speaker notch and a download arrow. */
+    val MyPhone by lazy { icon("MyPhone", "M7 1h10a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V4a3 3 0 0 1 3-3zM7 3a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H7zM10 4.5h4v1h-4zM8 12.5l1.4-1.4L11 12.7V8h2v4.7l1.6-1.6 1.4 1.4-4 4z", evenOdd = true) }
+    /** Status icon for "New update found": ring with an up arrow. */
+    val UpdateAvailable by lazy { icon("UpdateAvailable", "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 7.5l4 4-1.4 1.4-1.6-1.6V16h-2v-4.7l-1.6 1.6L8 11.5z", evenOdd = true) }
     val SystemUpdate by lazy { icon("SystemUpdate", "M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm0 18H7V5h10v14zm-5-2 4-4h-3V8h-2v5H8l4 4z") }
     val Devices by lazy { icon("Devices", "M4 6h18V4H4a2 2 0 0 0-2 2v11H0v3h14v-3H4V6zm19 2h-6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1zm-1 9h-4v-7h4v7z") }
     val Refresh by lazy { icon("Refresh", "M17.65 6.35A8 8 0 1 0 19.73 14h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z") }
