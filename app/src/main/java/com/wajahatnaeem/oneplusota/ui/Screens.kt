@@ -594,7 +594,7 @@ private fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, selecte
                             Icon(AppIcons.Download, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
                             Text("Download")
                         }
-                        FilledTonalButton(onClick = { LinkTools.copy(ctx, "Link", r.url) }, shape = RoundedCornerShape(24.dp), modifier = Modifier.height(48.dp)) {
+                        FilledTonalButton(onClick = { vm.copyOldLink(r.url) { LinkTools.copy(ctx, "Link", it) } }, shape = RoundedCornerShape(24.dp), modifier = Modifier.height(48.dp)) {
                             Icon(AppIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                             Text("Copy")
                         }

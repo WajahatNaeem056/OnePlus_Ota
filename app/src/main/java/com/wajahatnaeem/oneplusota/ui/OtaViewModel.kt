@@ -199,6 +199,15 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun pickAndroid(v: Int?) { androidFilter = v }
 
+    /** Old-build Copy: turns a /downloadCheck link into the real direct link (works in 1DM/browser); other links are copied as listed. */
+    fun copyOldLink(url: String, action: (String) -> Unit) {
+        if (!url.contains("/downloadCheck", ignoreCase = true)) { action(url); return }
+        viewModelScope.launch {
+            val s = ServiceLocator.linkResolver.resolve(url)
+            if (s is LinkStatus.Live) action(s.finalUrl) else message = "Couldn't get a working link for this build."
+        }
+    }
+
     /** China phones never use this catalog (OnePlus server only). A failure just hides the chips. */
     fun loadOldBuilds() {
         if (oldLoading || oldBuilds.isNotEmpty() || !device.isOnePlus || updateSpec.regionId == 1) return
