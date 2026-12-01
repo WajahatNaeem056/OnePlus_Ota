@@ -15,6 +15,8 @@ data class DanielRelease(
     val builtAt: String,
     val sizeBytes: Long,
     val md5: String?,
+    /** Daniel's region label (CN, IN, GLO, EU, ...). */
+    val region: String? = null,
 ) {
     /** Android major taken from the build name: CPH2691_16.0.10.600(EX01) -> 16. */
     val android: Int? get() = Regex("_(\\d+)\\.").find(version)?.groupValues?.get(1)?.toIntOrNull()
@@ -24,6 +26,18 @@ data class DanielRelease(
         fileName = (otaVersion ?: version).replace(Regex("[^A-Za-z0-9._-]"), "_") + ".zip",
         changelog = null, isFull = true, source = SourceType.ARCHIVE, securityPatch = securityPatch,
     )
+}
+
+/**
+ * Some model numbers are sold in several regions (e.g. CPH2653 = EU + GLO + IN) and the API is asked by model only.
+ * When the list mixes regions, keep the builds of this phone's region (ids: 0 GLO, 1 CN, 2 IN, 3 EU);
+ * if none carries that label the list is left as it is. A build listed under two regions is shown once.
+ */
+fun List<DanielRelease>.forRegion(regionId: Int): List<DanielRelease> {
+    val name = when (regionId) { 1 -> "CN"; 2 -> "IN"; 3 -> "EU"; else -> "GLO" }
+    val mixed = mapNotNull { it.region?.uppercase() }.distinct().size > 1
+    val mine = if (mixed) filter { it.region.equals(name, ignoreCase = true) } else emptyList()
+    return (if (mine.isEmpty()) this else mine).distinctBy { it.version }
 }
 
 /** Read-only catalog of older builds. Cached 15 min in memory (the API asks for >= 900 s between polls). */
@@ -57,11 +71,11 @@ class DanielCatalog(private val http: OkHttpClient) {
             out += DanielRelease(
                 version = version, otaVersion = str("ota_version"), url = url,
                 securityPatch = str("security_patch"), builtAt = str("build_timestamp").orEmpty(),
-                sizeBytes = o.optLong("size", 0L), md5 = str("md5"),
+                sizeBytes = o.optLong("size", 0L), md5 = str("md5"), region = str("region"),
             )
         }
         // Newest first; the same build listed twice is kept once.
-        return out.distinctBy { it.version }.sortedByDescending { it.builtAt }
+        return out.distinctBy { it.region to it.version }.sortedByDescending { it.builtAt }
     }
 
     private companion object { const val CACHE_MS = 15 * 60_000L }

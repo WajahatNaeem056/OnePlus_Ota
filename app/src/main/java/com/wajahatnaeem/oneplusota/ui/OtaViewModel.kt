@@ -191,8 +191,9 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     /** null = Auto. */
     var androidFilter by mutableStateOf<Int?>(null)
         private set
-    var oldBuilds by mutableStateOf<List<DanielRelease>>(emptyList())
-        private set
+    private var oldAll by mutableStateOf<List<DanielRelease>>(emptyList())
+    /** This phone's region only (follows the region override). */
+    val oldBuilds: List<DanielRelease> get() = oldAll.forRegion(updateSpec.regionId)
     var oldError by mutableStateOf<String?>(null)
         private set
     private var oldLoading = false
@@ -210,12 +211,12 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** A failure just hides the chips. */
     fun loadOldBuilds() {
-        if (oldLoading || oldBuilds.isNotEmpty() || !device.isOnePlus) return
+        if (oldLoading || oldAll.isNotEmpty() || !device.isOnePlus) return
         val model = Regex("^[A-Za-z]+\\d+").find(device.model)?.value ?: return
         viewModelScope.launch {
             oldLoading = true; oldError = null
             ServiceLocator.daniel.releases(model)
-                .onSuccess { oldBuilds = it }
+                .onSuccess { oldAll = it }
                 .onFailure { oldError = "Couldn't load older builds (${it.message})" }
             oldLoading = false
         }
@@ -270,18 +271,19 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     // Older builds for the device picked on the Other tab (same catalog as the Update tab; China variants never use it).
     var otherAndroid by mutableStateOf<Int?>(null)
         private set
-    var otherOld by mutableStateOf<List<DanielRelease>>(emptyList())
-        private set
+    private var otherOldAll by mutableStateOf<List<DanielRelease>>(emptyList())
+    /** The picked variant's region only. */
+    val otherOld: List<DanielRelease> get() = otherOldAll.forRegion(variant?.regionId ?: 0)
 
     fun pickOtherAndroid(v: Int?) { otherAndroid = v }
 
     private fun loadOtherOld() {
-        otherAndroid = null; otherOld = emptyList()
+        otherAndroid = null; otherOldAll = emptyList()
         val v = variant ?: return
         if (v.conflict) return
         val model = Regex("^[A-Za-z]+\\d+").find(v.productModel)?.value ?: return
         viewModelScope.launch {
-            ServiceLocator.daniel.releases(model).onSuccess { if (variant === v) otherOld = it }
+            ServiceLocator.daniel.releases(model).onSuccess { if (variant === v) otherOldAll = it }
         }
     }
 
