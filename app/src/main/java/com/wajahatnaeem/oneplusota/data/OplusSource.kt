@@ -259,10 +259,17 @@ private suspend fun resolve(
 ): SourceOutcome {
     val releases = if (dev.androidRelease.isBlank()) listOf("", "17", "16") else listOf(dev.androidRelease)
     var last: SourceOutcome = SourceOutcome.Error("")
+    var best: SourceOutcome.Found? = null
+    var bestRaw: String? = null
+    // Every release is asked and the newest package wins (stopping at the first hit could keep an older Android build).
     for (r in releases) {
-        last = resolveOnce(client, dev.copy(androidRelease = r), servers, fullOnly, type)
-        if (last is SourceOutcome.Found) break
+        val out = resolveOnce(client, dev.copy(androidRelease = r), servers, fullOnly, type)
+        if (out is SourceOutcome.Found) {
+            val b = best
+            if (b == null || isNewerVersion(out.pkg.version, b.pkg.version)) { best = out; bestRaw = client.lastRawJson }
+        } else if (best == null) last = out
     }
+    best?.let { client.lastRawJson = bestRaw; return it }
     return last
 }
 
