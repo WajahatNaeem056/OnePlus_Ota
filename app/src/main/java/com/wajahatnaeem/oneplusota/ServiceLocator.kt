@@ -23,6 +23,8 @@ object ServiceLocator {
 
     val oplusV6Client by lazy { OplusV6Client(http) }
 
+    val daniel by lazy { com.wajahatnaeem.oneplusota.data.DanielCatalog(http) }
+
     val linkResolver by lazy { com.wajahatnaeem.oneplusota.data.LinkResolver(http) }
 
     val catalog: com.wajahatnaeem.oneplusota.data.DeviceCatalog by lazy {

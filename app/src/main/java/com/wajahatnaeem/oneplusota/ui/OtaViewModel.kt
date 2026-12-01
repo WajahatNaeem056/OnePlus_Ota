@@ -18,6 +18,7 @@ import com.wajahatnaeem.oneplusota.background.UpdateScheduler
 import com.wajahatnaeem.oneplusota.data.AppUpdate
 import com.wajahatnaeem.oneplusota.data.AppUpdateChecker
 import com.wajahatnaeem.oneplusota.data.CatalogDevice
+import com.wajahatnaeem.oneplusota.data.DanielRelease
 import com.wajahatnaeem.oneplusota.data.CatalogVariant
 import com.wajahatnaeem.oneplusota.data.CheckResult
 import com.wajahatnaeem.oneplusota.data.LinkStatus
@@ -186,6 +187,31 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setRegion(id: Int?) { regionId = id }
 
+    // ---- Older builds (Daniel Springer's catalog). Chips: Auto (= the normal newest-update check) / Android 17 / 16 / 15 ----
+    /** null = Auto. */
+    var androidFilter by mutableStateOf<Int?>(null)
+        private set
+    var oldBuilds by mutableStateOf<List<DanielRelease>>(emptyList())
+        private set
+    var oldError by mutableStateOf<String?>(null)
+        private set
+    private var oldLoading = false
+
+    fun pickAndroid(v: Int?) { androidFilter = v }
+
+    /** China phones never use this catalog (OnePlus server only). A failure just hides the chips. */
+    fun loadOldBuilds() {
+        if (oldLoading || oldBuilds.isNotEmpty() || !device.isOnePlus || updateSpec.regionId == 1) return
+        val model = Regex("^[A-Za-z]+\\d+").find(device.model)?.value ?: return
+        viewModelScope.launch {
+            oldLoading = true; oldError = null
+            ServiceLocator.daniel.releases(model)
+                .onSuccess { oldBuilds = it }
+                .onFailure { oldError = "Couldn't load older builds (${it.message})" }
+            oldLoading = false
+        }
+    }
+
     /** True for the catalog row that is this phone: same model number and same region build. */
     fun isMyDevice(v: CatalogVariant): Boolean = !v.conflict && device.isOnePlus &&
         (v.productName.equals(device.product, true) ||
@@ -224,13 +250,31 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     fun reloadCatalog() { catalog = emptyList(); loadCatalog() }
 
     fun select(d: CatalogDevice?) {
-        selected = d; variant = d?.variants?.firstOrNull(); otherCheck = CheckUi.Idle
+        selected = d; variant = d?.variants?.firstOrNull(); otherCheck = CheckUi.Idle; loadOtherOld()
     }
 
     /** Opens one exact device + region page. */
-    fun pick(d: CatalogDevice, v: CatalogVariant) { selected = d; variant = v; otherCheck = CheckUi.Idle; message = null }
+    fun pick(d: CatalogDevice, v: CatalogVariant) { selected = d; variant = v; otherCheck = CheckUi.Idle; message = null; loadOtherOld() }
 
-    fun selectVariant(v: CatalogVariant) { variant = v; otherCheck = CheckUi.Idle }
+    fun selectVariant(v: CatalogVariant) { variant = v; otherCheck = CheckUi.Idle; loadOtherOld() }
+
+    // Older builds for the device picked on the Other tab (same catalog as the Update tab; China variants never use it).
+    var otherAndroid by mutableStateOf<Int?>(null)
+        private set
+    var otherOld by mutableStateOf<List<DanielRelease>>(emptyList())
+        private set
+
+    fun pickOtherAndroid(v: Int?) { otherAndroid = v }
+
+    private fun loadOtherOld() {
+        otherAndroid = null; otherOld = emptyList()
+        val v = variant ?: return
+        if (v.isChina || v.conflict) return
+        val model = Regex("^[A-Za-z]+\\d+").find(v.productModel)?.value ?: return
+        viewModelScope.launch {
+            ServiceLocator.daniel.releases(model).onSuccess { if (variant === v) otherOld = it }
+        }
+    }
 
     val otherSpec: DeviceInfo?
         get() = variant?.let { v -> selected?.let { v.toDeviceInfo(it.name, it.android) } }
@@ -258,6 +302,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun checkOther() {
+        otherAndroid = null
         val spec = otherSpec ?: return
         if (variant?.conflict == true) {
             otherCheck = CheckUi.Result(CheckResult.Failed(listOf("The device list assigns this model number to more than one device, so its region can't be confirmed. Not checking it.")))
@@ -273,6 +318,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun checkUpdate() {
+        androidFilter = null
         viewModelScope.launch {
             check = CheckUi.Loading; linkFor = null; linkStatus = LinkStatus.Idle
             val res = ServiceLocator.chain.check(updateSpec, fullOnly)

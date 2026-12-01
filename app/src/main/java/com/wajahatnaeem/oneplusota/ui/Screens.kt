@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.wajahatnaeem.oneplusota.data.LinkStatus
 import androidx.compose.ui.unit.dp
 import com.wajahatnaeem.oneplusota.data.CheckResult
+import com.wajahatnaeem.oneplusota.data.DanielRelease
 import com.wajahatnaeem.oneplusota.data.OtaPackage
 import com.wajahatnaeem.oneplusota.data.SourceType
 import com.wajahatnaeem.oneplusota.device.DeviceInfo
@@ -96,6 +97,7 @@ private fun rememberStarter(vm: OtaViewModel): (OtaPackage, DeviceInfo) -> Unit 
 fun UpdateTab(vm: OtaViewModel) {
     val dl by vm.dl.collectAsState()
     val start = rememberStarter(vm)
+    LaunchedEffect(Unit) { vm.loadOldBuilds() }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -137,6 +139,7 @@ fun UpdateTab(vm: OtaViewModel) {
             return@LazyColumn
         }
 
+        if (vm.oldBuilds.isNotEmpty()) item { AndroidChips(vm.oldBuilds, vm.androidFilter, vm::pickAndroid) }
         item {
             Button(onClick = vm::checkUpdate, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(26.dp),
                 enabled = vm.check != CheckUi.Loading) {
@@ -144,8 +147,14 @@ fun UpdateTab(vm: OtaViewModel) {
                 Text(if (vm.check == CheckUi.Loading) "Checking across update servers…" else if (vm.check is CheckUi.Result) "Check again" else "Check for update")
             }
         }
-        item { CheckCard(vm, vm.check, false, vm.checkedAt, isCn = vm.updateSpec.regionId == 1, current = vm.device, dl = dl) { start(it, vm.updateSpec) } }
-        if (vm.check.foundPkg()?.let { dl.isFor(it) } != true) item { DownloadCard(vm, dl) }
+        if (vm.androidFilter == null) {
+            item { CheckCard(vm, vm.check, false, vm.checkedAt, isCn = vm.updateSpec.regionId == 1, current = vm.device, dl = dl) { start(it, vm.updateSpec) } }
+        } else {
+            item { OldBuildsCard(vm, vm.oldBuilds, vm.androidFilter, dl) { start(it, vm.updateSpec) } }
+        }
+        // Progress lives inside the card that shows the file; a separate card only when no visible card does.
+        val rowShowsDl = vm.androidFilter != null && vm.oldBuilds.any { it.android == vm.androidFilter && dl.isFor(it.toPackage()) }
+        if (!rowShowsDl && (vm.androidFilter != null || vm.check.foundPkg()?.let { dl.isFor(it) } != true)) item { DownloadCard(vm, dl) }
         vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
     }
@@ -224,15 +233,21 @@ fun OtherTab(vm: OtaViewModel) {
                     }
                 }
             }
+            if (vm.otherOld.isNotEmpty()) item { AndroidChips(vm.otherOld, vm.otherAndroid, vm::pickOtherAndroid) }
             item {
                 Button(onClick = vm::checkOther, modifier = Modifier.fillMaxWidth(), enabled = vm.otherCheck != CheckUi.Loading) {
                     Text(if (vm.otherCheck == CheckUi.Loading) "Checking across update servers…" else "Find latest full OTA")
                 }
             }
-            item {
-                CheckCard(vm, vm.otherCheck, true, vm.otherCheckedAt, isCn = vm.otherSpec?.regionId == 1, dl = dl) { pkg -> vm.otherSpec?.let { start(pkg, it) } }
+            if (vm.otherAndroid == null) {
+                item {
+                    CheckCard(vm, vm.otherCheck, true, vm.otherCheckedAt, isCn = vm.otherSpec?.regionId == 1, dl = dl) { pkg -> vm.otherSpec?.let { start(pkg, it) } }
+                }
+            } else {
+                item { OldBuildsCard(vm, vm.otherOld, vm.otherAndroid, dl) { pkg -> vm.otherSpec?.let { start(pkg, it) } } }
             }
-            if (vm.otherCheck.foundPkg()?.let { dl.isFor(it) } != true) item { DownloadCard(vm, dl) }
+            val otherRowShowsDl = vm.otherAndroid != null && vm.otherOld.any { it.android == vm.otherAndroid && dl.isFor(it.toPackage()) }
+            if (!otherRowShowsDl && (vm.otherAndroid != null || vm.otherCheck.foundPkg()?.let { dl.isFor(it) } != true)) item { DownloadCard(vm, dl) }
             vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
         }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
@@ -529,6 +544,60 @@ private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedA
                             style = MaterialTheme.typography.titleMedium)
                         notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                         OutlinedButton(onClick = vm::copyRawResponse) { Text("Copy raw server response") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Auto = the normal newest-update check; the other chips list older builds of that Android version. */
+@Composable
+private fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (Int?) -> Unit) {
+    val versions = builds.mapNotNull { it.android }.distinct().sortedDescending()
+    if (versions.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Android version", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = selected == null, onClick = { onPick(null) }, label = { Text("Auto") })
+            versions.forEach { v ->
+                FilterChip(selected = selected == v, onClick = { onPick(v) }, label = { Text("Android $v") })
+            }
+        }
+    }
+}
+
+/** Every build the catalog lists for the chosen Android version, newest first. Links are copied as listed (no re-check, which would swap in the newest build). */
+@Composable
+private fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, selected: Int?, dl: DlState, onDownload: (OtaPackage) -> Unit) {
+    val ctx = LocalContext.current
+    val shown = builds.filter { it.android == selected }
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (shown.isEmpty()) Text("No Android $selected builds listed for this device", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            shown.forEachIndexed { i, r ->
+                val pkg = r.toPackage()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(r.version, fontFamily = FontFamily.Monospace, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        if (i == 0) Chip("Latest")
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (r.builtAt.length >= 10) Chip(r.builtAt.take(10))
+                        r.securityPatch?.let { Chip("Patch $it") }
+                        Chip("Archive")
+                    }
+                    if (dl.isFor(pkg)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, dl) }
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { onDownload(pkg) }, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(48.dp)) {
+                            Icon(AppIcons.Download, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                            Text("Download")
+                        }
+                        FilledTonalButton(onClick = { LinkTools.copy(ctx, "Link", r.url) }, shape = RoundedCornerShape(24.dp), modifier = Modifier.height(48.dp)) {
+                            Icon(AppIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                            Text("Copy")
+                        }
                     }
                 }
             }

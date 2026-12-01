@@ -6,6 +6,8 @@ enum class SourceType(val label: String) {
     OPLUS_DIRECT("OnePlus Server"),
     OPLUS_EARLY("OnePlus Early Access"),
     OXYGEN_UPDATER("Backup server"),
+    /** Older builds listed by Daniel Springer's public OTA catalog (roms.danielspringer.at). */
+    ARCHIVE("Archive (Daniel Springer)"),
     /** Legacy: cross-region gateway fallback was removed; kept only so old saved downloads still load. */
     OPLUS_GATEWAYS("OnePlus Gateway"),
 }

@@ -18,6 +18,15 @@
     ]
   },
   {
+    "name": "OnePlus Turbo 6V",
+    "variants": [
+      {
+        "displayName": "CN",
+        "productModel": "PLY110"
+      }
+    ]
+  },
+  {
     "name": "OnePlus 15T",
     "variants": [
       {
@@ -299,11 +308,38 @@
     ]
   },
   {
+    "name": "OnePlus Ace 6 Ultra",
+    "variants": [
+      {
+        "displayName": "CN",
+        "productModel": "PMB110"
+      }
+    ]
+  },
+  {
     "name": "OnePlus Ace 6",
     "variants": [
       {
         "displayName": "CN",
         "productModel": "PLQ110"
+      }
+    ]
+  },
+  {
+    "name": "OnePlus Ace 5 Ultra",
+    "variants": [
+      {
+        "displayName": "CN",
+        "productModel": "PLC110"
+      }
+    ]
+  },
+  {
+    "name": "OnePlus Ace 5 Racing",
+    "variants": [
+      {
+        "displayName": "CN",
+        "productModel": "PLF110"
       }
     ]
   },
@@ -602,6 +638,15 @@
     ]
   },
   {
+    "name": "OnePlus Pad 3 Pro",
+    "variants": [
+      {
+        "displayName": "CN",
+        "productModel": "OPD2513"
+      }
+    ]
+  },
+  {
     "name": "OnePlus Pad 3",
     "variants": [
       {
@@ -617,6 +662,20 @@
         "displayName": "EU",
         "productModel": "OPD2415",
         "productName": "OPD2415EEA"
+      }
+    ]
+  },
+  {
+    "name": "OnePlus Pad Lite",
+    "variants": [
+      {
+        "displayName": "GLO",
+        "productModel": "OPD2480"
+      },
+      {
+        "displayName": "EU",
+        "productModel": "OPD2480",
+        "productName": "OPD2480EEA"
       }
     ]
   },
@@ -663,6 +722,15 @@
         "displayName": "EU",
         "productModel": "OPD2203",
         "productName": "OPD2203EEA"
+      }
+    ]
+  },
+  {
+    "name": "OnePlus Pad (CN, OPD2407)",
+    "variants": [
+      {
+        "displayName": "CN",
+        "productModel": "OPD2407"
       }
     ]
   },
