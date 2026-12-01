@@ -35,7 +35,7 @@ object ServiceLocator {
     val chain: SourceChain by lazy {
         SourceChain(
             listOf(
-                listOf(OplusEarlySource(oplusV6Client, oplusClient), OplusDirectSource(oplusClient), OxygenUpdaterSource(http)),
+                listOf(OplusEarlySource(oplusV6Client, oplusClient, daniel), OplusDirectSource(oplusClient), OxygenUpdaterSource(http)),
             ),
             linkResolver,
         )

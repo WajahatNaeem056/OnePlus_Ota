@@ -12,13 +12,21 @@ import org.json.JSONObject
 
 /**
  * Early Access: asks the OnePlus server (v6) on the "taste" channel for the device's model.
- * The newest OS generation is usually only served there; the build letter (A/C/F/H/J) picks the generation,
- * so a few letters are tried and the newest full package wins. Works for any model/region, nothing device specific.
+ * The newest OS generation is usually only served there, and only to a request that names a real current build
+ * (with that build's patch level). So the phone's own build and the newest real builds from Daniel's catalog are
+ * asked one by one, and the newest full package wins. Works for any model/region, nothing device specific.
  */
-class OplusEarlySource(private val v6: OplusV6Client, private val parser: OplusClient) : OtaSource {
+class OplusEarlySource(
+    private val v6: OplusV6Client,
+    private val parser: OplusClient,
+    private val daniel: DanielCatalog,
+) : OtaSource {
     override val type = SourceType.OPLUS_EARLY
 
     private class Probe(val json: JSONObject?, val pkg: OtaPackage?, val err: String?)
+
+    /** One question to the server: "my phone is on [otaVersion] with patch [patch], what is newer?" */
+    private class Ask(val label: String, val otaVersion: String, val patch: String)
 
     override suspend fun fetch(dev: DeviceInfo, fullOnly: Boolean): SourceOutcome = withContext(Dispatchers.IO) {
         if (OplusV6Client.regionOf(dev.regionId) == null) {
@@ -27,25 +35,17 @@ class OplusEarlySource(private val v6: OplusV6Client, private val parser: OplusC
         val model = RegionGuard.baseModel(dev.model)
         if (model.isBlank()) return@withContext SourceOutcome.Error("Early Access: unknown model")
 
-        val letterRx = Regex("_11[._]([A-Z])\\.", RegexOption.IGNORE_CASE)
-        val own = listOf(dev.otaVersion, dev.displayVersion, dev.fullOsVersion)
-            .firstNotNullOfOrNull { letterRx.find(it)?.groupValues?.get(1)?.uppercase() }
-        val letters = (listOfNotNull(own) + LETTERS).distinct()
-        // The first digit of the 4-digit field follows the letter (A0 C1 F2 H3 J4) and is one higher on the newest generation
-        // (Daniel's catalog: 17 builds exist as A1, C2, F3, H4). Both are asked, so the newest generation is reached.
-        val asks = letters.flatMap { l ->
-            val base = LETTERS.indexOf(l).takeIf { it >= 0 } ?: 0
-            listOf(base, base + 1).map { d -> "$l$d" to "${model}_11.$l.01_${d}001_197001010000" }
-        }
-        val labels = asks.map { it.first }
+        val asks = buildAsks(dev, model)
+        if (asks.isEmpty()) return@withContext SourceOutcome.Error("Early Access: no real build to ask from for $model")
 
+        val wanted = dev.androidRelease.toIntOrNull()
         val probes = coroutineScope {
             val gate = Semaphore(3)
-            asks.map { (_, otaVersion) ->
+            asks.map { ask ->
                 async(Dispatchers.IO) {
                     gate.withPermit {
                         try {
-                            val json = v6.query(dev, otaVersion, model, "taste")
+                            val json = v6.query(dev, ask.otaVersion, model, "taste", ask.patch)
                             Probe(json, parser.parse(json, type), null)
                         } catch (e: Exception) {
                             Probe(null, null, e.message ?: e.javaClass.simpleName)
@@ -55,23 +55,49 @@ class OplusEarlySource(private val v6: OplusV6Client, private val parser: OplusC
             }.awaitAll()
         }
 
-        val best = probes.filter { it.pkg != null && (!fullOnly || it.pkg.isFull) }
+        val best = probes
+            .filter { it.pkg != null && (!fullOnly || it.pkg.isFull) }
+            .filter { p -> wanted == null || androidOf(p.pkg!!.version).let { it == null || it == wanted } }
             .reduceOrNull { x, y -> if (isNewerVersion(y.pkg!!.version, x.pkg!!.version)) y else x }
         if (best != null) {
             parser.lastRawJson = best.json.toString()
             return@withContext SourceOutcome.Found(best.pkg!!)
         }
         val answered = probes.any { it.err == null }
-        // One short result per build letter, plus the first raw reply, so an unknown code can be read from the log.
-        val perLetter = labels.zip(probes).joinToString("; ") { (l, p) ->
-            "$l: " + (p.json?.let(parser::describe) ?: p.err ?: "no answer")
+        // "{}" for the newest asked build just means "nothing newer than this"; the log shows each ask.
+        val perAsk = asks.zip(probes).joinToString("; ") { (a, p) ->
+            "${a.label}: " + (p.json?.let(parser::describe) ?: p.err ?: "no answer")
         }
         val raw = probes.firstNotNullOfOrNull { it.json }?.toString()?.take(400)
-        val msg = if (raw == null) perLetter else "$perLetter | raw: $raw"
+        val msg = if (raw == null) perAsk else "$perAsk | raw: $raw"
         if (answered) SourceOutcome.NoUpdate("Early Access: $msg") else SourceOutcome.Error("Early Access: $msg")
     }
 
+    /**
+     * The server only answers "what is newer than the build I am on", and it only knows real builds.
+     * So we ask from the phone's own build (if it has one) and from the newest real builds of this model/region
+     * in Daniel's catalog, each with that build's own patch level. Nothing here is specific to one model.
+     */
+    private suspend fun buildAsks(dev: DeviceInfo, model: String): List<Ask> {
+        val out = LinkedHashMap<String, Ask>()
+        if (dev.otaVersion.isNotBlank() && dev.otaVersion.startsWith(model, ignoreCase = true)) {
+            out[dev.otaVersion] = Ask("own", dev.otaVersion, dev.securityPatch)
+        }
+        daniel.releases(model).getOrNull()
+            ?.forRegion(dev.regionId)
+            ?.filter { !it.otaVersion.isNullOrBlank() && it.otaVersion.startsWith(model, ignoreCase = true) }
+            ?.take(RECENT_BUILDS) // the catalog is sorted newest first
+            ?.forEach { r ->
+                val ota = r.otaVersion!!
+                if (ota !in out) out[ota] = Ask(r.version.substringAfter('_'), ota, r.securityPatch.orEmpty())
+            }
+        return out.values.toList()
+    }
+
+    private fun androidOf(version: String) =
+        Regex("_(\\d+)\\.").find(version)?.groupValues?.get(1)?.toIntOrNull()
+
     private companion object {
-        val LETTERS = listOf('A', 'C', 'F', 'H', 'J').map { it.toString() }
+        const val RECENT_BUILDS = 5
     }
 }

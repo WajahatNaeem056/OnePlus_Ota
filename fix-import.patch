@@ -1,0 +1,12 @@
+diff --git a/app/src/main/java/com/wajahatnaeem/oneplusota/ui/OtaViewModel.kt b/app/src/main/java/com/wajahatnaeem/oneplusota/ui/OtaViewModel.kt
+index 19acbde..25b8e5b 100644
+--- a/app/src/main/java/com/wajahatnaeem/oneplusota/ui/OtaViewModel.kt
++++ b/app/src/main/java/com/wajahatnaeem/oneplusota/ui/OtaViewModel.kt
+@@ -19,6 +19,7 @@ import com.wajahatnaeem.oneplusota.data.AppUpdate
+ import com.wajahatnaeem.oneplusota.data.AppUpdateChecker
+ import com.wajahatnaeem.oneplusota.data.CatalogDevice
+ import com.wajahatnaeem.oneplusota.data.DanielRelease
++import com.wajahatnaeem.oneplusota.data.forRegion
+ import com.wajahatnaeem.oneplusota.data.CatalogVariant
+ import com.wajahatnaeem.oneplusota.data.CheckResult
+ import com.wajahatnaeem.oneplusota.data.LinkStatus

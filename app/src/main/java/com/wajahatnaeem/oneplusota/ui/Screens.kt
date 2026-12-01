@@ -507,7 +507,11 @@ private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedA
                             FlowRow(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Chip(fmt(r.pkg.sizeBytes))
-                                Chip(if (r.pkg.source == SourceType.OXYGEN_UPDATER) "Backup" else "Official")
+                                Chip(when (r.pkg.source) {
+                                    SourceType.OXYGEN_UPDATER -> "Backup"
+                                    SourceType.OPLUS_EARLY -> "Official · Early Access" // v6 taste channel: may be staged, not yet for everyone
+                                    else -> "Official"
+                                })
                                 r.pkg.securityPatch?.let { Chip("Patch $it") }
                                 vm.arbText[r.pkg.version]?.let { Chip(it) }
                             }

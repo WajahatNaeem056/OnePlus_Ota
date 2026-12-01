@@ -34,7 +34,8 @@ class OplusV6Client(private val http: OkHttpClient) {
     private val certs = ConcurrentHashMap<String, Cert>()
 
     /** Cert fetch + RSA wrap + request + decrypt. Blocking: call from Dispatchers.IO. */
-    fun query(dev: DeviceInfo, otaVersion: String, model: String, mode: String): JSONObject {
+    /** [patch] overrides the device's own patch level (used when the build being asked about comes from a catalog). */
+    fun query(dev: DeviceInfo, otaVersion: String, model: String, mode: String, patch: String = ""): JSONObject {
         val region = regionOf(dev.regionId) ?: error("Region ${dev.regionId} not supported on v6")
         val cert = cert(region.host)
 
@@ -47,7 +48,7 @@ class OplusV6Client(private val http: OkHttpClient) {
         val protectedKey = Base64.getEncoder().encodeToString(rsa.doFinal(key))
 
         val envelope = JSONObject()
-            .put("cipher", Base64.getEncoder().encodeToString(aesCtr(bodyJson(dev).toByteArray(Charsets.UTF_8), key, iv, Cipher.ENCRYPT_MODE)))
+            .put("cipher", Base64.getEncoder().encodeToString(aesCtr(bodyJson(dev, patch).toByteArray(Charsets.UTF_8), key, iv, Cipher.ENCRYPT_MODE)))
             .put("iv", Base64.getEncoder().encodeToString(iv))
             .toString()
         val requestBody = JSONObject().put("params", envelope).toString()
@@ -116,7 +117,7 @@ class OplusV6Client(private val http: OkHttpClient) {
     }
 
     /** Empty components = ask for the full package. Patch levels are added only when the device has them. */
-    private fun bodyJson(dev: DeviceInfo): String = JSONObject()
+    private fun bodyJson(dev: DeviceInfo, patch: String = ""): String = JSONObject()
         .put("components", JSONArray()).put("mode", 0).put("time", System.currentTimeMillis())
         .put("isSuportPki", false).put("isRooted", "0").put("isLocked", false).put("type", "1")
         .put("registrationId", "")
@@ -139,9 +140,12 @@ class OplusV6Client(private val http: OkHttpClient) {
                 .put("sotaVersion", "").put("checkSotaVersionTime", -1).put("tasteSotaVersion", ""),
         )
         .apply {
-            // Only the phone's own values; catalog devices have none, so nothing is sent for them.
-            if (dev.securityPatch.isNotBlank()) put("securityPatch", dev.securityPatch)
-            if (dev.securityPatchVendor.isNotBlank()) put("securityPatchVendor", dev.securityPatchVendor)
+            // The server rejects a request without a patch level ("304 security patch has problem").
+            // An explicit [patch] (the asked build's own patch from the catalog) wins; otherwise the phone's own values.
+            val sp = patch.ifBlank { dev.securityPatch }
+            val spv = patch.ifBlank { dev.securityPatchVendor.ifBlank { dev.securityPatch } }
+            if (sp.isNotBlank()) put("securityPatch", sp)
+            if (spv.isNotBlank()) put("securityPatchVendor", spv)
         }
         .toString()
 
