@@ -207,15 +207,6 @@
       {
         "displayName": "IN",
         "productModel": "CPH2487"
-      },
-      {
-        "displayName": "CN",
-        "productModel": "PHK110"
-      },
-      {
-        "displayName": "Genshin Impact",
-        "productModel": "PHK110YS",
-        "productName": "PHK110"
       }
     ]
   },
@@ -234,54 +225,6 @@
         "displayName": "EU",
         "productModel": "CPH2449",
         "productName": "CPH2449EEA"
-      },
-      {
-        "displayName": "CN",
-        "productModel": "PHB110"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus 10T/Ace Pro",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2413"
-      },
-      {
-        "displayName": "GLO",
-        "productModel": "CPH2415"
-      },
-      {
-        "displayName": "EU",
-        "productModel": "CPH2415",
-        "productName": "CPH2415EEA"
-      },
-      {
-        "displayName": "CN",
-        "productModel": "PGP110"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus 10R 80W",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2423"
-      },
-      {
-        "displayName": "CN",
-        "productModel": "PGKM10"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus 10R 150W",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2411"
       }
     ]
   },
@@ -371,33 +314,6 @@
     ]
   },
   {
-    "name": "OnePlus Ace 2V",
-    "variants": [
-      {
-        "displayName": "CN",
-        "productModel": "PHP110"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus Ace 2 Pro",
-    "variants": [
-      {
-        "displayName": "CN",
-        "productModel": "PJA110"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus Ace Racing Edition",
-    "variants": [
-      {
-        "displayName": "CN",
-        "productModel": "PGZ110"
-      }
-    ]
-  },
-  {
     "name": "OnePlus Nord CE 5",
     "variants": [
       {
@@ -431,26 +347,6 @@
     ]
   },
   {
-    "name": "OnePlus Nord CE 6 Lite",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2943",
-        "productName": "CPH2943IN"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus N6",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2955",
-        "productName": "CPH2955IN"
-      }
-    ]
-  },
-  {
     "name": "OnePlus Nord CE 4 Lite",
     "variants": [
       {
@@ -476,33 +372,6 @@
         "displayName": "IN",
         "productModel": "CPH2613",
         "productName": "CPH2613IN"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus Nord CE 3 Lite",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2467"
-      },
-      {
-        "displayName": "GLO",
-        "productModel": "CPH2465"
-      },
-      {
-        "displayName": "EU",
-        "productModel": "CPH2465",
-        "productName": "CPH2465EEA"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus Nord CE 3",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2569"
       }
     ]
   },
@@ -559,50 +428,8 @@
     ]
   },
   {
-    "name": "OnePlus Nord 3",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "CPH2491"
-      },
-      {
-        "displayName": "GLO",
-        "productModel": "CPH2493"
-      },
-      {
-        "displayName": "EU",
-        "productModel": "CPH2493",
-        "productName": "CPH2493EEA"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus Pad Go 2 5G",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "OPD2505",
-        "productName": "OPD2505IN"
-      },
-      {
-        "displayName": "GLO",
-        "productModel": "OPD2505"
-      },
-      {
-        "displayName": "EU",
-        "productModel": "OPD2505",
-        "productName": "OPD2505EEA"
-      }
-    ]
-  },
-  {
     "name": "OnePlus Pad Go 2 WiFi",
     "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "OPD2504",
-        "productName": "OPD2504IN"
-      },
       {
         "displayName": "GLO",
         "productModel": "OPD2504"
@@ -697,31 +524,9 @@
         "productName": "OPD2403IN"
       },
       {
-        "displayName": "GLO",
-        "productModel": "OPD2403"
-      },
-      {
         "displayName": "EU",
         "productModel": "OPD2403",
         "productName": "OPD2403EEA"
-      }
-    ]
-  },
-  {
-    "name": "OnePlus Pad",
-    "variants": [
-      {
-        "displayName": "IN",
-        "productModel": "OPD2203"
-      },
-      {
-        "displayName": "GLO",
-        "productModel": "OPD2203"
-      },
-      {
-        "displayName": "EU",
-        "productModel": "OPD2203",
-        "productName": "OPD2203EEA"
       }
     ]
   },
