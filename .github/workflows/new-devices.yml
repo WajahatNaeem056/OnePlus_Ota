@@ -1,0 +1,32 @@
+name: Check new devices
+
+# Once a day: compares Daniel Springer's catalog with devices/oneplus.json and opens an issue
+# when a real (non-NA, non-typo) model is missing. It never edits the list.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find missing models
+        run: python3 tools/check_new_devices.py > missing.txt; cat missing.txt
+
+      - name: Open an issue if something is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s missing.txt ] || exit 0
+          MODELS=$(sed -E 's/^- ([^ ]+) .*/\1/' missing.txt | paste -sd, -)
+          TITLE="New OnePlus models in Daniel's catalog: $MODELS"
+          if gh issue list --state open --search "\"$TITLE\" in:title" --json title -q '.[].title' | grep -qxF "$TITLE"; then exit 0; fi
+          { echo "Not in devices/oneplus.json yet. Add the market name and region by hand, then push."; echo; cat missing.txt; } > body.md
+          gh issue create --title "$TITLE" --body-file body.md
