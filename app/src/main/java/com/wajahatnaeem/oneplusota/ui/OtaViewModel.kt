@@ -19,6 +19,7 @@ import com.wajahatnaeem.oneplusota.data.AppUpdate
 import com.wajahatnaeem.oneplusota.data.AppUpdateChecker
 import com.wajahatnaeem.oneplusota.data.CatalogDevice
 import com.wajahatnaeem.oneplusota.data.DanielRelease
+import com.wajahatnaeem.oneplusota.data.forRegion
 import com.wajahatnaeem.oneplusota.data.CatalogVariant
 import com.wajahatnaeem.oneplusota.data.CheckResult
 import com.wajahatnaeem.oneplusota.data.LinkStatus
