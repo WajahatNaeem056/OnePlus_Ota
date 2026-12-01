@@ -31,14 +31,21 @@ class OplusEarlySource(private val v6: OplusV6Client, private val parser: OplusC
         val own = listOf(dev.otaVersion, dev.displayVersion, dev.fullOsVersion)
             .firstNotNullOfOrNull { letterRx.find(it)?.groupValues?.get(1)?.uppercase() }
         val letters = (listOfNotNull(own) + LETTERS).distinct()
+        // The first digit of the 4-digit field follows the letter (A0 C1 F2 H3 J4) and is one higher on the newest generation
+        // (Daniel's catalog: 17 builds exist as A1, C2, F3, H4). Both are asked, so the newest generation is reached.
+        val asks = letters.flatMap { l ->
+            val base = LETTERS.indexOf(l).takeIf { it >= 0 } ?: 0
+            listOf(base, base + 1).map { d -> "$l$d" to "${model}_11.$l.01_${d}001_197001010000" }
+        }
+        val labels = asks.map { it.first }
 
         val probes = coroutineScope {
             val gate = Semaphore(3)
-            letters.map { l ->
+            asks.map { (_, otaVersion) ->
                 async(Dispatchers.IO) {
                     gate.withPermit {
                         try {
-                            val json = v6.query(dev, "${model}_11.$l.01_0001_197001010000", model, "taste")
+                            val json = v6.query(dev, otaVersion, model, "taste")
                             Probe(json, parser.parse(json, type), null)
                         } catch (e: Exception) {
                             Probe(null, null, e.message ?: e.javaClass.simpleName)
@@ -56,7 +63,7 @@ class OplusEarlySource(private val v6: OplusV6Client, private val parser: OplusC
         }
         val answered = probes.any { it.err == null }
         // One short result per build letter, plus the first raw reply, so an unknown code can be read from the log.
-        val perLetter = letters.zip(probes).joinToString("; ") { (l, p) ->
+        val perLetter = labels.zip(probes).joinToString("; ") { (l, p) ->
             "$l: " + (p.json?.let(parser::describe) ?: p.err ?: "no answer")
         }
         val raw = probes.firstNotNullOfOrNull { it.json }?.toString()?.take(400)
