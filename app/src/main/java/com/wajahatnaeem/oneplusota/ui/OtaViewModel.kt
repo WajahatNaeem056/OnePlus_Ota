@@ -208,9 +208,9 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** China phones never use this catalog (OnePlus server only). A failure just hides the chips. */
+    /** A failure just hides the chips. */
     fun loadOldBuilds() {
-        if (oldLoading || oldBuilds.isNotEmpty() || !device.isOnePlus || updateSpec.regionId == 1) return
+        if (oldLoading || oldBuilds.isNotEmpty() || !device.isOnePlus) return
         val model = Regex("^[A-Za-z]+\\d+").find(device.model)?.value ?: return
         viewModelScope.launch {
             oldLoading = true; oldError = null
@@ -278,7 +278,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     private fun loadOtherOld() {
         otherAndroid = null; otherOld = emptyList()
         val v = variant ?: return
-        if (v.isChina || v.conflict) return
+        if (v.conflict) return
         val model = Regex("^[A-Za-z]+\\d+").find(v.productModel)?.value ?: return
         viewModelScope.launch {
             ServiceLocator.daniel.releases(model).onSuccess { if (variant === v) otherOld = it }
