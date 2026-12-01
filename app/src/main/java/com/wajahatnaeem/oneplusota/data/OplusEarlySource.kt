@@ -83,16 +83,22 @@ class OplusEarlySource(
         if (dev.otaVersion.isNotBlank() && dev.otaVersion.startsWith(model, ignoreCase = true)) {
             out[dev.otaVersion] = Ask("own", dev.otaVersion, dev.securityPatch)
         }
-        daniel.releases(model).getOrNull()
-            ?.forRegion(dev.regionId)
-            ?.filter { !it.otaVersion.isNullOrBlank() && it.otaVersion.startsWith(model, ignoreCase = true) }
-            ?.take(RECENT_BUILDS) // the catalog is sorted newest first
-            ?.forEach { r ->
+        // One model number can be sold in several regions: never ask from another region's build.
+        // (forRegion would fall back to the whole list when no label matches, so the mixed case is cut here.)
+        val all = daniel.releases(model).getOrNull().orEmpty()
+        val mixed = all.mapNotNull { it.region?.uppercase() }.distinct().size > 1
+        val mine = if (mixed) all.forRegion(dev.regionId).filter { it.region.equals(regionLabel(dev.regionId), ignoreCase = true) } else all
+        mine
+            .filter { !it.otaVersion.isNullOrBlank() && it.otaVersion.startsWith(model, ignoreCase = true) }
+            .take(RECENT_BUILDS) // the catalog is sorted newest first
+            .forEach { r ->
                 val ota = r.otaVersion!!
                 if (ota !in out) out[ota] = Ask(r.version.substringAfter('_'), ota, r.securityPatch.orEmpty())
             }
         return out.values.toList()
     }
+
+    private fun regionLabel(regionId: Int) = when (regionId) { 1 -> "CN"; 2 -> "IN"; 3 -> "EU"; else -> "GLO" }
 
     private fun androidOf(version: String) =
         Regex("_(\\d+)\\.").find(version)?.groupValues?.get(1)?.toIntOrNull()
