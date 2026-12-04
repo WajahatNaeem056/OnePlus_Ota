@@ -143,10 +143,10 @@ internal fun MuixRoot(vm: OtaViewModel) {
 
 @Composable
 private fun MuixBar(selected: Int, onSelect: (Int) -> Unit) {
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(35.dp),
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f), shadowElevation = 10.dp) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 9.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
                 MuixBarItem(0, selected, AppIcons.MyPhone, "My phone", onSelect)
                 MuixBarItem(1, selected, AppIcons.Devices, "Devices", onSelect)
                 MuixBarItem(2, selected, AppIcons.Extract, "Extract", onSelect)
@@ -164,11 +164,11 @@ private fun RowScope.MuixBarItem(index: Int, selected: Int, icon: ImageVector, l
     Column(
         Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(index) }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
-        Icon(icon, contentDescription = label, tint = c, modifier = Modifier.size(24.dp))
-        Text(label, color = c, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Icon(icon, contentDescription = label, tint = c, modifier = Modifier.size(21.dp))
+        Text(label, color = c, fontSize = 10.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -176,7 +176,7 @@ private fun RowScope.MuixBarItem(index: Int, selected: Int, icon: ImageVector, l
 private fun MuixGlow(content: @Composable ColumnScope.() -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     Column(
-        Modifier.fillMaxWidth().background(Brush.radialGradient(listOf(accent.copy(alpha = 0.22f), Color.Transparent), radius = 650f)).padding(top = 14.dp),
+        Modifier.fillMaxWidth().background(Brush.radialGradient(listOf(accent.copy(alpha = 0.22f), Color.Transparent), radius = 650f)).padding(top = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, content = content,
     )
 }
@@ -205,23 +205,22 @@ internal fun MuixHero(vm: OtaViewModel, pkg: OtaPackage? = null, status: String?
     val full = d.fullOsVersion.ifBlank { d.displayVersion }.ifBlank { "unknown" }
     MuixGlow {
         Text(d.marketName.ifBlank { d.model }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = cs.onSurfaceVariant)
-        Spacer(Modifier.height(18.dp))
-        MuixOrb(if (pkg == null) 168.dp else 128.dp, android, "Android", if (pkg == null) 68.sp else 52.sp)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(10.dp))
+        MuixOrb(if (pkg == null) 128.dp else 100.dp, android, "Android", if (pkg == null) 52.sp else 40.sp)
+        Spacer(Modifier.height(10.dp))
         if (pkg == null) {
-            Text(full, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, fontSize = 17.sp)
+            Text(full.substringAfter('_').substringBefore('(').ifBlank { full }, fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
             Text("Installed version", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(d.model)
                 Chip(regionName(d.regionId))
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(12.dp))
             MuixGroup {
-                Column(Modifier.padding(horizontal = 20.dp)) {
-                    MuixRow("Android version", d.androidRelease, first = true)
-                    MuixRow("System version", d.osVersion)
-                    MuixRow("OTA version", d.otaVersion)
+                Column(Modifier.padding(horizontal = 18.dp)) {
+                    MuixRow("System version", d.osVersion, first = true)
                     MuixRow("Security patch", d.securityPatch)
+                    MuixRow("OTA version", d.otaVersion, stack = true)
                 }
             }
         } else {
@@ -271,12 +270,16 @@ private fun MuixDlHero(vm: OtaViewModel, s: DlState) {
 
 /** One label/value line; skipped when the phone gives no value for it. */
 @Composable
-private fun MuixRow(label: String, value: String, first: Boolean = false) {
+private fun MuixRow(label: String, value: String, first: Boolean = false, stack: Boolean = false) {
     if (value.isBlank()) return
-    if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontFamily = FontFamily.Monospace, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 2.dp))
+    val cs = MaterialTheme.colorScheme
+    if (!first) HorizontalDivider(color = cs.outlineVariant)
+    if (stack) Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(value, fontSize = 11.5.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+    } else Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 14.sp, color = cs.onSurfaceVariant, maxLines = 1)
     }
 }
 
