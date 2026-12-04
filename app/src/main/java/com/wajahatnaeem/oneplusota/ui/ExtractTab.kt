@@ -69,7 +69,8 @@ import com.wajahatnaeem.oneplusota.extract.PartitionExtractorWorker
 // Tab 3: Partition Extraction
 // =================================================================================================
 @Composable
-fun ExtractTab(evm: ExtractViewModel = viewModel()) {
+fun ExtractTab(evm: ExtractViewModel = viewModel(), muix: Boolean = false) {
+    val pill = RoundedCornerShape(if (muix) 28.dp else 20.dp)
     val ctx = LocalContext.current
 
     LaunchedEffect(evm.message) {
@@ -97,7 +98,7 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Partition Extraction", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
+            Text(if (muix) "Extract" else "Partition Extraction", style = if (muix) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium, fontWeight = if (muix) FontWeight.Bold else FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         }
         item {
@@ -133,7 +134,7 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
                 val busy = evm.loadingSource == evm.url.trim() && evm.url.isNotBlank()
                 Button(
                     onClick = { evm.loadFromUrl() }, enabled = evm.loadingSource == null,
-                    shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = pill, modifier = Modifier.fillMaxWidth().height(if (muix) 54.dp else 48.dp),
                 ) {
                     if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
                     else { Icon(AppIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
@@ -149,7 +150,7 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
                 if (evm.localUri == null) {
                     FilledTonalButton(
                         onClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream")) },
-                        shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = pill, modifier = Modifier.fillMaxWidth().height(if (muix) 54.dp else 48.dp),
                     ) { Icon(AppIcons.Extract, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Choose OTA .zip") }
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +162,7 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
                     val busy = evm.loadingSource == evm.localUri.toString()
                     Button(
                         onClick = { evm.loadFromLocal() }, enabled = evm.loadingSource == null,
-                        shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = pill, modifier = Modifier.fillMaxWidth().height(if (muix) 54.dp else 48.dp),
                     ) {
                         if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
                         else { Icon(AppIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }

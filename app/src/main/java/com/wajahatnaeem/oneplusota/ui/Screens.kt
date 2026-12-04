@@ -80,7 +80,7 @@ import com.wajahatnaeem.oneplusota.data.SourceType
 import com.wajahatnaeem.oneplusota.device.DeviceInfo
 import com.wajahatnaeem.oneplusota.download.DlState
 
-private fun fmt(b: Long) = if (b <= 0) "?" else if (b >= 1L shl 30) "%.2f GB".format(b / 1073741824.0) else "%.0f MB".format(b / 1048576.0)
+internal fun fmt(b: Long) = if (b <= 0) "?" else if (b >= 1L shl 30) "%.2f GB".format(b / 1073741824.0) else "%.0f MB".format(b / 1048576.0)
 
 /** Asks for notification permission once (Android 13+), then starts the download service via the VM. */
 @Composable
@@ -185,6 +185,10 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
                 OutlinedTextField(
                     value = vm.query, onValueChange = { vm.query = it }, singleLine = true,
                     label = { Text("Search devices") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
+                    colors = if (muix) androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ) else androidx.compose.material3.OutlinedTextFieldDefaults.colors(),
                     leadingIcon = { Icon(AppIcons.Search, null, Modifier.size(22.dp)) },
                 )
             }
@@ -206,6 +210,7 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
                 .filter { (d, v) ->
                     q.isEmpty() || "${d.name} ${v.code} ${v.label} ${v.productModel} ${v.productName.orEmpty()}".lowercase().contains(q)
                 }
+            if (muix) muixDeviceGroups(vm, rows) else {
             items(rows) { (d, v) ->
                 val mine = vm.isMyDevice(v)
                 val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
@@ -223,6 +228,7 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
                     }
                     if (mine) Icon(AppIcons.Star, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                 }
+            }
             }
             if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
         } else {
@@ -263,6 +269,7 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
 // =================================================================================================
 @Composable
 fun SettingsTab(vm: OtaViewModel, muix: Boolean = false) {
+    if (muix) { MuixSettingsScreen(vm); return }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
@@ -733,7 +740,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.DownloadBody(vm: OtaV
             }
 }
 
-private fun etaText(done: Long, total: Long, bps: Long): String? {
+internal fun etaText(done: Long, total: Long, bps: Long): String? {
     if (total <= 0 || bps <= 0 || done >= total) return null
     val secs = (total - done) / bps
     val h = secs / 3600
