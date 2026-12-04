@@ -73,6 +73,16 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
+
+    /** Interface style: 0 = Material Design (MD3), 1 = MUIX. */
+    var uiStyle by mutableIntStateOf(prefs.getInt("ui_style", 0))
+        private set
+    fun setUiStyle(style: Int) { uiStyle = style; prefs.edit().putInt("ui_style", style).apply() }
+
+    /** Accent colour of the MUIX style: 0 = OnePlus red, 1 = green, 2 = blue, 3 = purple. */
+    var oxyAccent by mutableIntStateOf(prefs.getInt("oxy_accent", 0))
+        private set
+    fun setOxyAccent(i: Int) { oxyAccent = i; prefs.edit().putInt("oxy_accent", i).apply() }
     var checkingApp by mutableStateOf(false)
         private set
     var updateCheckMsg by mutableStateOf<String?>(null)

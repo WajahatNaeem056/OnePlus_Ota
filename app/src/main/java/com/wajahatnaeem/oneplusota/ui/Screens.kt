@@ -84,7 +84,7 @@ private fun fmt(b: Long) = if (b <= 0) "?" else if (b >= 1L shl 30) "%.2f GB".fo
 
 /** Asks for notification permission once (Android 13+), then starts the download service via the VM. */
 @Composable
-private fun rememberStarter(vm: OtaViewModel): (OtaPackage, DeviceInfo) -> Unit {
+internal fun rememberStarter(vm: OtaViewModel): (OtaPackage, DeviceInfo) -> Unit {
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     return { pkg, spec ->
         if (Build.VERSION.SDK_INT >= 33) perm.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -96,12 +96,13 @@ private fun rememberStarter(vm: OtaViewModel): (OtaPackage, DeviceInfo) -> Unit 
 // Tab 1: Update (this phone)
 // =================================================================================================
 @Composable
-fun UpdateTab(vm: OtaViewModel) {
+fun UpdateTab(vm: OtaViewModel, muix: Boolean = false) {
     val dl by vm.dl.collectAsState()
     val start = rememberStarter(vm)
     LaunchedEffect(Unit) { vm.loadOldBuilds() }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (muix) { if (vm.device.isOnePlus) item { MuixHero(vm) } } else {
         item {
             Column(Modifier.padding(top = 8.dp, start = 4.dp)) {
                 Text("OnePlus OTA", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -129,6 +130,7 @@ fun UpdateTab(vm: OtaViewModel) {
                     }
                 }
             }
+        }
         }
 
         if (!vm.device.isOnePlus) {
@@ -162,21 +164,21 @@ fun UpdateTab(vm: OtaViewModel) {
     }
 }
 
-private fun regionName(id: Int) = when (id) { 1 -> "CN"; 2 -> "IN"; 3 -> "EU"; else -> "Global" }
+internal fun regionName(id: Int) = when (id) { 1 -> "CN"; 2 -> "IN"; 3 -> "EU"; else -> "Global" }
 
 
 // =================================================================================================
 // Tab 2: Other (any OnePlus device)
 // =================================================================================================
 @Composable
-fun OtherTab(vm: OtaViewModel) {
+fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
     val dl by vm.dl.collectAsState()
     val start = rememberStarter(vm)
     LaunchedEffect(Unit) { vm.loadCatalog() }
     val sel = vm.selected
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("OnePlus OTA", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
+        item { Text(if (muix) "Devices" else "OnePlus OTA", style = if (muix) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium, fontWeight = if (muix) FontWeight.Bold else FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
 
         if (sel == null) {
             item {
@@ -260,9 +262,21 @@ fun OtherTab(vm: OtaViewModel) {
 // Tab 3: Settings
 // =================================================================================================
 @Composable
-fun SettingsTab(vm: OtaViewModel) {
+fun SettingsTab(vm: OtaViewModel, muix: Boolean = false) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Interface style", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        ThemeOption("Material Design", AppIcons.Auto, vm.uiStyle == 0) { vm.setUiStyle(0) }
+                        ThemeOption("MUIX", AppIcons.MyPhone, vm.uiStyle == 1) { vm.setUiStyle(1) }
+                    }
+                }
+            }
+        }
+        if (muix) item { MuixAccentPicker(vm) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Theme", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
@@ -328,7 +342,7 @@ fun SettingsTab(vm: OtaViewModel) {
 }
 
 @Composable
-private fun LinkRow(title: String, sub: String, divider: Boolean, onClick: () -> Unit) {
+internal fun LinkRow(title: String, sub: String, divider: Boolean, onClick: () -> Unit) {
     if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -392,7 +406,7 @@ private fun LinkSection(vm: OtaViewModel, pkg: OtaPackage, other: Boolean, ctx: 
 }
 
 @Composable
-private fun Chip(text: String) {
+internal fun Chip(text: String) {
     Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
         Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
     }
@@ -409,7 +423,7 @@ private fun agoLabel(at: Long, now: Long): String {
 
 /** Changelog text: heading lines (## or a short line without end punctuation) become bold titles, the rest is body text. */
 @Composable
-private fun ChangelogBody(text: String) {
+internal fun ChangelogBody(text: String) {
     val lines = text.lines().map { it.trim() }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         lines.forEachIndexed { i, raw ->
@@ -474,7 +488,7 @@ private fun CheckingIndicator() {
 }
 
 @Composable
-private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedAt: Long, isCn: Boolean = false, current: DeviceInfo? = null, dl: DlState = DlState.Idle, onDownload: (OtaPackage) -> Unit) {
+internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedAt: Long, isCn: Boolean = false, current: DeviceInfo? = null, dl: DlState = DlState.Idle, onDownload: (OtaPackage) -> Unit) {
     val ctx = LocalContext.current
     when (state) {
         CheckUi.Idle -> {}
@@ -559,7 +573,7 @@ private fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checkedA
 
 /** Latest = the normal newest-update check; picking an Android version lists older builds of it. */
 @Composable
-private fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (Int?) -> Unit) {
+internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (Int?) -> Unit) {
     val versions = builds.mapNotNull { it.android }.distinct().sortedDescending()
     if (versions.isEmpty()) return
     var open by remember { mutableStateOf(false) }
@@ -586,7 +600,7 @@ private fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (I
 
 /** Every build the catalog lists for the chosen Android version, newest first. Links are copied as listed (no re-check, which would swap in the newest build). */
 @Composable
-private fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, selected: Int?, dl: DlState, onDownload: (OtaPackage) -> Unit) {
+internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, selected: Int?, dl: DlState, onDownload: (OtaPackage) -> Unit) {
     val ctx = LocalContext.current
     val shown = builds.filter { it.android == selected }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -623,16 +637,16 @@ private fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, selecte
 }
 
 @Composable
-private fun DownloadCard(vm: OtaViewModel, s: DlState) {
+internal fun DownloadCard(vm: OtaViewModel, s: DlState) {
     if (s is DlState.Idle) return
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, s) }
     }
 }
 
-private fun CheckUi.foundPkg(): OtaPackage? = ((this as? CheckUi.Result)?.r as? CheckResult.Found)?.pkg
+internal fun CheckUi.foundPkg(): OtaPackage? = ((this as? CheckUi.Result)?.r as? CheckResult.Found)?.pkg
 
-private fun DlState.pkgOrNull(): OtaPackage? = when (this) {
+internal fun DlState.pkgOrNull(): OtaPackage? = when (this) {
     is DlState.Active -> pkg
     is DlState.Paused -> pkg
     is DlState.Failed -> pkg
@@ -641,7 +655,7 @@ private fun DlState.pkgOrNull(): OtaPackage? = when (this) {
     DlState.Idle -> null
 }
 
-private fun DlState.isFor(pkg: OtaPackage) = pkgOrNull()?.version == pkg.version
+internal fun DlState.isFor(pkg: OtaPackage) = pkgOrNull()?.version == pkg.version
 
 /** Download progress / result: shown inside the result card, or alone in its own card when no matching result is on screen. */
 @Composable
