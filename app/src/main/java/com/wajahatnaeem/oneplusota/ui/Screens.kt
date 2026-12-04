@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.horizontalScroll
@@ -562,10 +563,11 @@ private fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (I
     if (versions.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Android version", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = selected == null, onClick = { onPick(null) }, label = { Text("Auto") })
-            versions.forEach { v ->
-                FilterChip(selected = selected == v, onClick = { onPick(v) }, label = { Text("Android $v") })
+        // One line: every chip gets an equal share of the width.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (listOf<Int?>(null) + versions).forEach { v ->
+                FilterChip(selected = selected == v, onClick = { onPick(v) }, shape = CircleShape, modifier = Modifier.weight(1f),
+                    label = { Text(v?.toString() ?: "Auto", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) })
             }
         }
     }
