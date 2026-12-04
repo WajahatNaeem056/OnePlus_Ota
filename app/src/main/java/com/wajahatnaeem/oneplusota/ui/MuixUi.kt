@@ -293,7 +293,7 @@ internal fun MuixAccentPicker(vm: OtaViewModel) {
                     Box(
                         Modifier.size(34.dp).clip(CircleShape).background(c)
                             .then(if (picked) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                            .clickable { vm.setOxyAccent(i) },
+                            .clickable { vm.changeOxyAccent(i) },
                     )
                 }
             }
@@ -558,7 +558,7 @@ internal fun MuixSettingsScreen(vm: OtaViewModel) {
         item {
             Column {
                 MuixLabel("Interface style")
-                MuixSeg(listOf("Material Design", "MUIX"), vm.uiStyle) { vm.setUiStyle(it) }
+                MuixSeg(listOf("Material Design", "MUIX"), vm.uiStyle) { vm.changeUiStyle(it) }
                 MuixLabel("Theme")
                 MuixSeg(themes.map { it.first }, themes.indexOfFirst { it.second == vm.themeMode }.coerceAtLeast(0)) { vm.setTheme(themes[it].second) }
                 MuixLabel("Accent colour")
@@ -568,7 +568,7 @@ internal fun MuixSettingsScreen(vm: OtaViewModel) {
                             Box(
                                 Modifier.size(34.dp).clip(CircleShape).background(c)
                                     .then(if (vm.oxyAccent == i) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                                    .clickable { vm.setOxyAccent(i) },
+                                    .clickable { vm.changeOxyAccent(i) },
                             )
                         }
                     }

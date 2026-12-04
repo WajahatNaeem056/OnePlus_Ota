@@ -277,8 +277,8 @@ fun SettingsTab(vm: OtaViewModel, muix: Boolean = false) {
                 Text("Interface style", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                 Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        ThemeOption("Material Design", AppIcons.Auto, vm.uiStyle == 0) { vm.setUiStyle(0) }
-                        ThemeOption("MUIX", AppIcons.MyPhone, vm.uiStyle == 1) { vm.setUiStyle(1) }
+                        ThemeOption("Material Design", AppIcons.Auto, vm.uiStyle == 0) { vm.changeUiStyle(0) }
+                        ThemeOption("MUIX", AppIcons.MyPhone, vm.uiStyle == 1) { vm.changeUiStyle(1) }
                     }
                 }
             }
