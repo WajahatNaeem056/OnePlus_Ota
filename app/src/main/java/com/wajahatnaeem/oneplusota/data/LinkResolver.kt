@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 sealed interface LinkStatus {
     data object Idle : LinkStatus
@@ -32,7 +33,17 @@ class LinkResolver(http: OkHttpClient) {
         return if ('.' in name) name else "$name.zip"
     }
 
-    suspend fun resolve(url: String): LinkStatus = withContext(Dispatchers.IO) {
+    /** Working results are remembered briefly, so checking, ARB and copying the same link don't each hit the network. */
+    private val cache = ConcurrentHashMap<String, Pair<Long, LinkStatus.Live>>()
+
+    suspend fun resolve(url: String): LinkStatus {
+        cache[url]?.let { (at, live) -> if (System.currentTimeMillis() - at < CACHE_MS) return live }
+        val status = fetch(url)
+        if (status is LinkStatus.Live) cache[url] = System.currentTimeMillis() to status
+        return status
+    }
+
+    private suspend fun fetch(url: String): LinkStatus = withContext(Dispatchers.IO) {
         var current = url
         var hops = 0
         try {
@@ -68,3 +79,5 @@ class LinkResolver(http: OkHttpClient) {
         }
     }
 }
+
+private const val CACHE_MS = 90_000L

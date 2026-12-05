@@ -33,6 +33,7 @@ import com.wajahatnaeem.oneplusota.download.DownloadService
 import com.wajahatnaeem.oneplusota.download.DownloadStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -166,14 +167,15 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
             val spec = if (other) otherSpec else updateSpec
             var use = pkg
             if (spec != null) {
-                val res = ServiceLocator.chain.check(spec, fullOnly)
+                val res = withTimeoutOrNull(COPY_CHECK_TIMEOUT_MS) { ServiceLocator.chain.check(spec, fullOnly) }
                 if (res is CheckResult.Found) {
                     use = res.pkg
                     if (other) { otherCheck = CheckUi.Result(res); otherCheckedAt = System.currentTimeMillis() } else { check = CheckUi.Result(res); checkedAt = System.currentTimeMillis() }
                 } else message = "Couldn't get a fresh link, copied the last one."
             }
             linkFor = use.url
-            val s = if (use.url.contains("/downloadCheck", ignoreCase = true)) ServiceLocator.linkResolver.resolve(use.url) else LinkStatus.Idle
+            val s = if (use.url.contains("/downloadCheck", ignoreCase = true))
+                withTimeoutOrNull(COPY_RESOLVE_TIMEOUT_MS) { ServiceLocator.linkResolver.resolve(use.url) } else LinkStatus.Idle
             linkStatus = LinkStatus.Idle
             action((s as? LinkStatus.Live)?.finalUrl ?: use.url)
         }
@@ -375,3 +377,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
+/** Copying a link never waits longer than this: finding the fresh package, then turning it into the direct link. */
+private const val COPY_CHECK_TIMEOUT_MS = 20_000L
+private const val COPY_RESOLVE_TIMEOUT_MS = 15_000L
