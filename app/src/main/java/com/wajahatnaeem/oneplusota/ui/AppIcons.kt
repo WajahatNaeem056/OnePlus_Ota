@@ -34,8 +34,6 @@ object AppIcons {
     /** Plain ring, used for the OS and OTA version rows. */
     val Ring by lazy { icon("Ring", "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 5.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z", evenOdd = true) }
     val Folder by lazy { icon("Folder", "M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z") }
-    /** Marks the row of the phone the app is running on. */
-    val Star by lazy { icon("Star", "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z") }
     val Amoled by lazy { icon("Amoled", "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z") }
     val Dark by lazy { icon("Dark", "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z") }
     val Auto by lazy { icon("Auto", "M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 7l-3.6 9.5h1.7l.7-2h2.4l.7 2h1.7L12 7zm-.9 5.8L12 10.2l.9 2.6h-1.8z", evenOdd = true) }

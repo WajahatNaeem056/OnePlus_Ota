@@ -269,7 +269,6 @@ private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, min
             Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                 color = if (mine) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (mine) Icon(AppIcons.Star, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
     }
 }
 
