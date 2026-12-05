@@ -4,6 +4,7 @@ import com.wajahatnaeem.oneplusota.device.DeviceInfo
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 
 interface OtaSource {
     val type: SourceType
@@ -12,17 +13,22 @@ interface OtaSource {
 
 /** Asks the first group of sources together and keeps the newest package; later groups only run when the earlier ones found nothing. */
 class SourceChain(private val groups: List<List<OtaSource>>, private val links: LinkResolver) {
-    suspend fun check(dev: DeviceInfo, fullOnly: Boolean): CheckResult {
+    /** [only] limits the check to one source, used to refresh a link from the same server that gave the package. */
+    suspend fun check(dev: DeviceInfo, fullOnly: Boolean, only: SourceType? = null): CheckResult {
         val notes = mutableListOf<String>()
         var sawNoUpdate = false
         for (group in groups) {
             // China devices: the OnePlus server only. The backup source is never asked (regionId 1 = China).
-            val active = if (dev.regionId == 1) group.filter { it.type != SourceType.OXYGEN_UPDATER } else group
+            val active = (if (dev.regionId == 1) group.filter { it.type != SourceType.OXYGEN_UPDATER } else group)
+                .filter { only == null || it.type == only }
             val outs = coroutineScope {
                 active.map { s ->
                     async {
-                        s to runCatching { s.fetch(dev, fullOnly) }
-                            .getOrElse { SourceOutcome.Error("${it.javaClass.simpleName}: ${it.message}") }
+                        // A stalled server only loses its own answer; the others still count.
+                        s to (withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
+                            runCatching { s.fetch(dev, fullOnly) }
+                                .getOrElse { SourceOutcome.Error("${it.javaClass.simpleName}: ${it.message}") }
+                        } ?: SourceOutcome.Error("timed out"))
                     }
                 }.awaitAll()
             }
@@ -69,3 +75,5 @@ class SourceChain(private val groups: List<List<OtaSource>>, private val links: 
 }
 
 private fun OtaPackage.cmpVersion() = version.takeIf { it.any(Char::isDigit) } ?: otaVersion.orEmpty()
+
+private const val SOURCE_TIMEOUT_MS = 20_000L
