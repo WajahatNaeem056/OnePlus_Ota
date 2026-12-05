@@ -772,11 +772,12 @@ private fun Progress(done: Long, total: Long) {
 /** One line of the device card: round icon on the left, small label above the value. */
 @Composable
 private fun DeviceInfoRow(icon: ImageVector, label: String, value: String, mono: Boolean = true) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-        Column {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, fontFamily = if (mono) FontFamily.Monospace else null, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(value, fontFamily = if (mono) FontFamily.Monospace else null, fontSize = if (mono) 13.sp else 14.sp,
+                fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
         }
     }
 }
