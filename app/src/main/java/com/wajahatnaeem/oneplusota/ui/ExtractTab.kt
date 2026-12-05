@@ -12,7 +12,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +97,8 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
         else WorkManager.getInstance(ctx).getWorkInfoByIdFlow(id).collect { value = it }
     }
 
+    var fromLink by remember { mutableStateOf(evm.localUri == null) }
+
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
         contentPadding = PaddingValues(bottom = 104.dp),
@@ -102,71 +109,70 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
                 modifier = Modifier.padding(top = 8.dp, start = 4.dp))
         }
         item {
-            Text("Pull single partition images (boot, init_boot, vendor_boot …) out of a full OTA zip. " +
-                "With a link only the needed parts are downloaded, not the whole zip.",
+            Text("Pull boot, init_boot, vendor_boot and other partition images out of a full OTA zip.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp))
         }
 
         if (id != null) item { StatusCard(evm, info) }
 
-        // ---- from link ----
+        // ---- source: link or local zip ----
         item {
             ExtractCard {
-                Text("From link", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                OutlinedTextField(
-                    value = evm.url, onValueChange = { evm.url = it },
-                    label = { Text("Full OTA zip link") }, singleLine = true,
-                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = {
-                        if (evm.url.isNotEmpty()) {
-                            TextButton(onClick = { evm.url = "" }) { Text("Clear") }
-                        } else {
-                            TextButton(onClick = {
-                                val clip = ctx.getSystemService(ClipboardManager::class.java).primaryClip
-                                val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
-                                if (text.isNullOrBlank()) Toast.makeText(ctx, "Clipboard is empty", Toast.LENGTH_SHORT).show()
-                                else evm.url = text
-                            }) { Text("Paste") }
-                        }
-                    },
-                )
-                val busy = evm.loadingSource == evm.url.trim() && evm.url.isNotBlank()
-                Button(
-                    onClick = { evm.loadFromUrl() }, enabled = evm.loadingSource == null,
-                    shape = pill, modifier = Modifier.fillMaxWidth().height(48.dp),
-                ) {
-                    if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
-                    else { Icon(AppIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-                    Text(if (busy) "Reading partitions…" else "Load partitions")
-                }
-            }
-        }
-
-        // ---- from local zip ----
-        item {
-            ExtractCard {
-                Text("From local zip", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                if (evm.localUri == null) {
-                    FilledTonalButton(
-                        onClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream")) },
-                        shape = pill, modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) { Icon(AppIcons.Extract, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Choose OTA .zip") }
-                } else {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(evm.localName.ifBlank { "Selected zip" }, fontWeight = FontWeight.Medium, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Change") }
-                        TextButton(onClick = { evm.pickLocal(null) }) { Text("Remove") }
-                    }
-                    val busy = evm.loadingSource == evm.localUri.toString()
+                SourceToggle(fromLink) { fromLink = it }
+                if (fromLink) {
+                    OutlinedTextField(
+                        value = evm.url, onValueChange = { evm.url = it },
+                        label = { Text("Full OTA zip link") }, singleLine = true,
+                        shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                        trailingIcon = {
+                            if (evm.url.isNotEmpty()) {
+                                TextButton(onClick = { evm.url = "" }) { Text("Clear") }
+                            } else {
+                                TextButton(onClick = {
+                                    val clip = ctx.getSystemService(ClipboardManager::class.java).primaryClip
+                                    val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                                    if (text.isNullOrBlank()) Toast.makeText(ctx, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                                    else evm.url = text
+                                }) { Text("Paste") }
+                            }
+                        },
+                    )
+                    Text("Only the needed parts are downloaded, not the whole zip.", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val busy = evm.loadingSource == evm.url.trim() && evm.url.isNotBlank()
                     Button(
-                        onClick = { evm.loadFromLocal() }, enabled = evm.loadingSource == null,
+                        onClick = { evm.loadFromUrl() }, enabled = evm.loadingSource == null,
                         shape = pill, modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
                         if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
                         else { Icon(AppIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-                        Text(if (busy) "Scanning partitions…" else "Load partitions")
+                        Text(if (busy) "Reading partitions…" else "Load partitions")
+                    }
+                } else {
+                    if (evm.localUri == null) {
+                        Text("Pick a full OTA .zip stored on this phone.", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FilledTonalButton(
+                            onClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream")) },
+                            shape = pill, modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) { Icon(AppIcons.Extract, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Choose OTA .zip") }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(evm.localName.ifBlank { "Selected zip" }, fontWeight = FontWeight.Medium, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { pickZip.launch(arrayOf("application/zip", "application/octet-stream")) }) { Text("Change") }
+                            TextButton(onClick = { evm.pickLocal(null) }) { Text("Remove") }
+                        }
+                        val busy = evm.loadingSource == evm.localUri.toString()
+                        Button(
+                            onClick = { evm.loadFromLocal() }, enabled = evm.loadingSource == null,
+                            shape = pill, modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
+                            else { Icon(AppIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+                            Text(if (busy) "Scanning partitions…" else "Load partitions")
+                        }
                     }
                 }
             }
@@ -248,11 +254,38 @@ private fun StatusCard(evm: ExtractViewModel, info: WorkInfo?) {
 
 @Composable
 private fun OutputCard() {
-    ExtractCard {
-        Text("Where do the files go?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-        Text("Finished images are saved in your phone's Downloads folder, under OnePlusOTA, in a folder named after the OTA. " +
-            "Open the Files or Downloads app to find them.",
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(AppIcons.Folder, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        Column {
+            Text("Saved to Downloads / OnePlusOTA", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("in a folder named after the OTA", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Link / local zip switch shown at the top of the source card. */
+@Composable
+private fun SourceToggle(link: Boolean, onChange: (Boolean) -> Unit) {
+    Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            SourceOption("From link", link) { onChange(true) }
+            SourceOption("From local zip", !link) { onChange(false) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SourceOption(name: String, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
+            .background(if (selected) cs.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick).padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
     }
 }
 
