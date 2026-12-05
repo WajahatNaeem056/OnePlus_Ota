@@ -36,7 +36,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -587,11 +590,28 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(label(selected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                    Icon(AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
                 }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                val cs = MaterialTheme.colorScheme
+                DropdownMenu(
+                    expanded = open, onDismissRequest = { open = false },
+                    modifier = Modifier.width(208.dp), offset = DpOffset(0.dp, 10.dp),
+                    shape = RoundedCornerShape(22.dp), containerColor = cs.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, cs.outlineVariant), shadowElevation = 12.dp,
+                ) {
                     (listOf<Int?>(null) + versions).forEach { v ->
-                        DropdownMenuItem(text = { Text(label(v)) }, onClick = { open = false; onPick(v) })
+                        val on = v == selected
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (on) cs.secondaryContainer else Color.Transparent)
+                            .selectable(selected = on, role = Role.RadioButton) { open = false; onPick(v) }
+                            .heightIn(min = 46.dp).padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(label(v), style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (on) cs.onSecondaryContainer else cs.onSurface, modifier = Modifier.weight(1f))
+                            if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(20.dp), tint = cs.primary)
+                        }
                     }
                 }
             }
