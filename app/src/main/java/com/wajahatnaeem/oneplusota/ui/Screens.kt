@@ -595,22 +595,22 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
                 val cs = MaterialTheme.colorScheme
                 DropdownMenu(
                     expanded = open, onDismissRequest = { open = false },
-                    modifier = Modifier.width(208.dp), offset = DpOffset(0.dp, 10.dp),
-                    shape = RoundedCornerShape(22.dp), containerColor = cs.surfaceContainerHigh,
+                    modifier = Modifier.width(168.dp), offset = DpOffset(0.dp, 8.dp),
+                    shape = RoundedCornerShape(24.dp), containerColor = cs.surfaceContainerHigh,
                     border = BorderStroke(1.dp, cs.outlineVariant), shadowElevation = 12.dp,
                 ) {
                     (listOf<Int?>(null) + versions).forEach { v ->
                         val on = v == selected
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp)
+                            .clip(RoundedCornerShape(50))
                             .background(if (on) cs.secondaryContainer else Color.Transparent)
                             .selectable(selected = on, role = Role.RadioButton) { open = false; onPick(v) }
-                            .heightIn(min = 46.dp).padding(horizontal = 14.dp),
+                            .heightIn(min = 38.dp).padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text(label(v), style = MaterialTheme.typography.bodyLarge,
+                            Text(label(v), style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (on) cs.onSecondaryContainer else cs.onSurface, modifier = Modifier.weight(1f))
-                            if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(20.dp), tint = cs.primary)
+                            if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.primary)
                         }
                     }
                 }
