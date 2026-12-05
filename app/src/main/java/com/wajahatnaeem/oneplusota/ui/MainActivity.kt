@@ -130,10 +130,8 @@ class MainActivity : ComponentActivity() {
                 surfaceContainerLow = Color(0xFF0A0A0A), surfaceContainer = Color(0xFF121212),
                 surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222),
             ) else base
-            val muix = vm.uiStyle == 1
             MaterialTheme(
-                colorScheme = if (muix) muixColorScheme(dark, vm.themeMode == 3, vm.oxyAccent) else scheme,
-                shapes = if (muix) MuixShapes else androidx.compose.material3.Shapes(),
+                colorScheme = scheme,
             ) {
                 Surface(Modifier.fillMaxSize()) { Root(vm) }
                 if (showBgPrompt) AlertDialog(
@@ -157,7 +155,7 @@ class MainActivity : ComponentActivity() {
 private fun Root(vm: OtaViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // The bar floats over the content (no hard clip line); lists keep bottom padding so the last item scrolls above it.
-    if (vm.uiStyle == 1) MuixRoot(vm) else Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         Box(Modifier.statusBarsPadding().fillMaxSize().pointerInput(vm.device.isOnePlus) {
             if (!vm.device.isOnePlus) return@pointerInput
             val trigger = 48.dp.toPx()

@@ -71,6 +71,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import com.wajahatnaeem.oneplusota.data.CatalogDevice
+import com.wajahatnaeem.oneplusota.data.CatalogVariant
 import com.wajahatnaeem.oneplusota.data.LinkStatus
 import androidx.compose.ui.unit.dp
 import com.wajahatnaeem.oneplusota.data.CheckResult
@@ -96,13 +98,12 @@ internal fun rememberStarter(vm: OtaViewModel): (OtaPackage, DeviceInfo) -> Unit
 // Tab 1: Update (this phone)
 // =================================================================================================
 @Composable
-fun UpdateTab(vm: OtaViewModel, muix: Boolean = false) {
+fun UpdateTab(vm: OtaViewModel) {
     val dl by vm.dl.collectAsState()
     val start = rememberStarter(vm)
     LaunchedEffect(Unit) { vm.loadOldBuilds() }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (muix) { if (vm.device.isOnePlus) item { MuixHero(vm) } } else {
         item {
             Column(Modifier.padding(top = 8.dp, start = 4.dp)) {
                 Text("OnePlus OTA", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -130,7 +131,6 @@ fun UpdateTab(vm: OtaViewModel, muix: Boolean = false) {
                     }
                 }
             }
-        }
         }
 
         if (!vm.device.isOnePlus) {
@@ -171,24 +171,20 @@ internal fun regionName(id: Int) = when (id) { 1 -> "CN"; 2 -> "IN"; 3 -> "EU"; 
 // Tab 2: Other (any OnePlus device)
 // =================================================================================================
 @Composable
-fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
+fun OtherTab(vm: OtaViewModel) {
     val dl by vm.dl.collectAsState()
     val start = rememberStarter(vm)
     LaunchedEffect(Unit) { vm.loadCatalog() }
     val sel = vm.selected
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text(if (muix) "Devices" else "OnePlus OTA", style = if (muix) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium, fontWeight = if (muix) FontWeight.Bold else FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
+        item { Text("OnePlus OTA", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
 
         if (sel == null) {
             item {
                 OutlinedTextField(
                     value = vm.query, onValueChange = { vm.query = it }, singleLine = true,
                     label = { Text("Search devices") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-                    colors = if (muix) androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ) else androidx.compose.material3.OutlinedTextFieldDefaults.colors(),
                     leadingIcon = { Icon(AppIcons.Search, null, Modifier.size(22.dp)) },
                 )
             }
@@ -210,29 +206,18 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
                 .filter { (d, v) ->
                     q.isEmpty() || "${d.name} ${v.code} ${v.label} ${v.productModel} ${v.productName.orEmpty()}".lowercase().contains(q)
                 }
-            if (muix) muixDeviceGroups(vm, rows) else {
-            items(rows) { (d, v) ->
-                val mine = vm.isMyDevice(v)
-                val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-                    .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-                    .clickable { vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = titleColor)
-                            Chip(v.code)
-                        }
-                        Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-                            color = if (mine) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (mine) Icon(AppIcons.Star, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
-                }
+            // Your own phone sits in its own group on top; everything else follows below.
+            val mine = rows.filter { (_, v) -> vm.isMyDevice(v) }
+            val others = rows.filterNot { (_, v) -> vm.isMyDevice(v) }
+            if (mine.isNotEmpty()) {
+                item { SectionLabel("Your phone") }
+                items(mine) { (d, v) -> DeviceRow(vm, d, v, true) }
+                if (others.isNotEmpty()) item { SectionLabel("Other devices") }
             }
-            }
+            items(others) { (d, v) -> DeviceRow(vm, d, v, false) }
             if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
         } else {
-            item { if (muix) MuixBackButton({ vm.select(null) }) else OutlinedButton(onClick = { vm.select(null) }) { Text("← Back to list") } }
+            item { OutlinedButton(onClick = { vm.select(null) }) { Text("← Back to list") } }
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -264,35 +249,47 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
     }
 }
 
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+}
+
+@Composable
+private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, mine: Boolean) {
+    val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+        .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+        .clickable { vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = titleColor)
+                Chip(v.code)
+            }
+            Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                color = if (mine) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (mine) Icon(AppIcons.Star, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
 // =================================================================================================
 // Tab 3: Settings
 // =================================================================================================
 @Composable
-fun SettingsTab(vm: OtaViewModel, muix: Boolean = false) {
-    if (muix) { MuixSettingsScreen(vm); return }
+fun SettingsTab(vm: OtaViewModel) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Interface style", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        ThemeOption("Material Design", AppIcons.Auto, vm.uiStyle == 0) { vm.changeUiStyle(0) }
-                        ThemeOption("MUIX", AppIcons.MyPhone, vm.uiStyle == 1) { vm.changeUiStyle(1) }
-                    }
-                }
-            }
-        }
-        if (muix) item { MuixAccentPicker(vm) }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Theme", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Row(Modifier.fillMaxWidth().padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        ThemeOption("AMOLED", AppIcons.Amoled, vm.themeMode == 3) { vm.setTheme(3) }
-                        ThemeOption("Dark", AppIcons.Dark, vm.themeMode == 2) { vm.setTheme(2) }
-                        ThemeOption("Auto", AppIcons.Auto, vm.themeMode == 0) { vm.setTheme(0) }
-                        ThemeOption("Light", AppIcons.Light, vm.themeMode == 1) { vm.setTheme(1) }
+                Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ThemeOption("AMOLED", vm.themeMode == 3) { vm.setTheme(3) }
+                        ThemeOption("Dark", vm.themeMode == 2) { vm.setTheme(2) }
+                        ThemeOption("Auto", vm.themeMode == 0) { vm.setTheme(0) }
+                        ThemeOption("Light", vm.themeMode == 1) { vm.setTheme(1) }
                     }
                 }
             }
@@ -361,21 +358,18 @@ internal fun LinkRow(title: String, sub: String, divider: Boolean, onClick: () -
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.ThemeOption(name: String, on: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     val bg by androidx.compose.animation.animateColorAsState(
-        if (on) MaterialTheme.colorScheme.primary else Color.Transparent, androidx.compose.animation.core.tween(220), label = "themeBg")
+        if (on) cs.secondaryContainer else Color.Transparent, androidx.compose.animation.core.tween(220), label = "themeBg")
     val fg by androidx.compose.animation.animateColorAsState(
-        if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f), androidx.compose.animation.core.tween(220), label = "themeFg")
-    Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(25.dp)).background(bg)
+        if (on) cs.onSecondaryContainer else cs.onSurfaceVariant, androidx.compose.animation.core.tween(220), label = "themeFg")
+    Box(
+        Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(bg)
             .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick)
-            .heightIn(min = 56.dp).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.padding(top = 5.dp).size(20.dp))
-        Text(name, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
+            .padding(vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(name, color = fg, fontSize = 14.5.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
 }
 
 // =================================================================================================
