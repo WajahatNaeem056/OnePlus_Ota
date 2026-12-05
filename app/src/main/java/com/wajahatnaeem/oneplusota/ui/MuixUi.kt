@@ -50,6 +50,24 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.width
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -122,6 +140,7 @@ internal fun muixColorScheme(dark: Boolean, amoled: Boolean, accentIdx: Int): Co
 @Composable
 internal fun MuixRoot(vm: OtaViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var updatePage by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.statusBarsPadding().fillMaxSize()) {
             AnimatedContent(
@@ -130,46 +149,124 @@ internal fun MuixRoot(vm: OtaViewModel) {
                 label = "muixTabs",
             ) { page ->
                 when (page) {
-                    0 -> MuixUpdateScreen(vm)
+                    0 -> MuixUpdateScreen(vm) { updatePage = true }
                     1 -> OtherTab(vm, muix = true)
                     2 -> ExtractTab(muix = true)
                     else -> SettingsTab(vm, muix = true)
                 }
             }
         }
-        if (vm.device.isOnePlus) Box(Modifier.align(Alignment.BottomCenter)) { MuixBar(tab) { tab = it } }
-    }
-}
-
-@Composable
-private fun MuixBar(selected: Int, onSelect: (Int) -> Unit) {
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f), shadowElevation = 10.dp) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)) {
-                MuixBarItem(0, selected, AppIcons.MyPhone, "My phone", onSelect)
-                MuixBarItem(1, selected, AppIcons.Devices, "Devices", onSelect)
-                MuixBarItem(2, selected, AppIcons.Extract, "Extract", onSelect)
-                MuixBarItem(3, selected, AppIcons.Settings, "Settings", onSelect)
+        if (vm.device.isOnePlus && !updatePage) Box(Modifier.align(Alignment.BottomCenter)) { MuixBar(tab) { tab = it } }
+        AnimatedVisibility(
+            visible = updatePage,
+            enter = fadeIn(tween(200)) + slideInHorizontally(tween(260)) { it / 6 },
+            exit = fadeOut(tween(160)) + slideOutHorizontally(tween(200)) { it / 6 },
+        ) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.statusBarsPadding().fillMaxSize()) { MuixUpdatePage(vm) { updatePage = false } }
             }
         }
     }
 }
 
+/** Thin light rim on glass surfaces ("contour glow"): bright on top, fading toward the bottom. */
+private fun muixRim(dark: Boolean): Brush = Brush.verticalGradient(
+    listOf(Color.White.copy(alpha = if (dark) 0.22f else 0.9f), Color.White.copy(alpha = if (dark) 0.04f else 0.25f)),
+)
+
+private class BarItem(val icon: ImageVector, val label: String)
+
+/**
+ * Floating glass pill (ColorOS 17 style). Three tabs or fewer: compact pill sized to its content.
+ * Four or more: edge-to-edge pill. Pressing or dragging stretches it a little, and dragging a finger
+ * across it switches tabs.
+ */
 @Composable
-private fun RowScope.MuixBarItem(index: Int, selected: Int, icon: ImageVector, label: String, onSelect: (Int) -> Unit) {
-    val on = index == selected
-    val c by animateColorAsState(
-        if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, tween(200), label = "barColor")
-    Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(index) }
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp),
+private fun MuixBar(selected: Int, onSelect: (Int) -> Unit) {
+    val items = listOf(
+        BarItem(AppIcons.MyPhone, "My phone"), BarItem(AppIcons.Devices, "Devices"),
+        BarItem(AppIcons.Extract, "Extract"), BarItem(AppIcons.Settings, "Settings"),
+    )
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val haptic = LocalHapticFeedback.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    var dragging by remember { mutableStateOf(false) }
+    var barWidth by remember { mutableIntStateOf(1) }
+    val current by rememberUpdatedState(selected)
+    val select by rememberUpdatedState(onSelect)
+    val stretch by animateFloatAsState(
+        if (pressed || dragging) 1.04f else 1f,
+        spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "barStretch",
+    )
+    val wide = items.size > 3
+    val shape = RoundedCornerShape(34.dp)
+    Box(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = c, modifier = Modifier.size(21.dp))
-        Text(label, color = c, fontSize = 10.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Row(
+            (if (wide) Modifier.fillMaxWidth() else Modifier)
+                .graphicsLayer { scaleX = stretch; scaleY = 1f - (stretch - 1f) * 0.5f }
+                .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+                .clip(shape)
+                .background(cs.surfaceContainerHigh.copy(alpha = 0.82f))
+                .border(1.dp, muixRim(dark), shape)
+                .onSizeChanged { barWidth = it.width }
+                .pointerInput(items.size) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false },
+                    ) { change, _ ->
+                        val i = (change.position.x / barWidth * items.size).toInt().coerceIn(0, items.lastIndex)
+                        if (i != current) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); select(i) }
+                    }
+                }
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            items.forEachIndexed { i, item -> MuixBarItem(i, selected, item, wide, source, onSelect) }
+        }
     }
+}
+
+@Composable
+private fun RowScope.MuixBarItem(
+    index: Int, selected: Int, item: BarItem, wide: Boolean, source: MutableInteractionSource, onSelect: (Int) -> Unit,
+) {
+    val on = index == selected
+    val cs = MaterialTheme.colorScheme
+    val c by animateColorAsState(if (on) cs.primary else cs.onSurface.copy(alpha = 0.82f), tween(200), label = "barColor")
+    Column(
+        (if (wide) Modifier.weight(1f) else Modifier.width(76.dp)).clip(RoundedCornerShape(24.dp))
+            .clickable(interactionSource = source, indication = null) { onSelect(index) }
+            .padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(item.icon, contentDescription = item.label, tint = c, modifier = Modifier.size(25.dp))
+        Text(item.label, color = c, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+    }
+}
+
+/** Round glass back button for drill-down screens. */
+@Composable
+internal fun MuixBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (pressed) 0.92f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "backScale",
+    )
+    Box(
+        modifier.size(44.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(CircleShape)
+            .background(cs.surfaceContainerHigh.copy(alpha = 0.85f))
+            .border(1.dp, muixRim(dark), CircleShape)
+            .clickable(interactionSource = source, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(AppIcons.ArrowBack, contentDescription = "Back", tint = cs.onSurface, modifier = Modifier.size(24.dp)) }
 }
 
 @Composable
@@ -354,10 +451,18 @@ private fun MuixFold(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun MuixBtn(text: String, primary: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
+    val dark = cs.background.luminance() < 0.5f
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val stretch by animateFloatAsState(
+        if (pressed && enabled) 1.035f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "btnStretch",
+    )
+    val shape = RoundedCornerShape(28.dp)
     Box(
-        modifier.height(56.dp).clip(RoundedCornerShape(28.dp))
+        modifier.height(56.dp).graphicsLayer { scaleX = stretch }.clip(shape)
             .background(if (!enabled) cs.surfaceContainerHighest else if (primary) cs.primary else cs.surfaceContainer)
-            .clickable(enabled = enabled, onClick = onClick),
+            .border(1.dp, muixRim(dark), shape)
+            .clickable(interactionSource = source, indication = null, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (primary && enabled) cs.onPrimary else cs.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
 }
@@ -394,8 +499,18 @@ private fun statusFor(vm: OtaViewModel, p: OtaPackage): String {
 }
 
 @Composable
-internal fun MuixUpdateScreen(vm: OtaViewModel) {
+internal fun MuixUpdateScreen(vm: OtaViewModel, onOpenUpdate: () -> Unit) {
     val dl by vm.dl.collectAsState()
+    // Set when the person taps check; a fresh result with a newer build then opens the update page.
+    var waiting by remember { mutableStateOf(false) }
+    val checkState = vm.check
+    LaunchedEffect(checkState) {
+        if (waiting && checkState is CheckUi.Result) {
+            waiting = false
+            val f = checkState.foundPkg()
+            if (f != null && updateState(vm.device, f) != UpdateState.UpToDate) onOpenUpdate()
+        }
+    }
     val start = rememberStarter(vm)
     LaunchedEffect(Unit) { vm.loadOldBuilds() }
     val found = vm.check.foundPkg()
@@ -410,7 +525,6 @@ internal fun MuixUpdateScreen(vm: OtaViewModel) {
         item {
             when {
                 running -> MuixDlHero(vm, dl)
-                found != null && !browsing -> MuixHero(vm, found, statusFor(vm, found))
                 else -> MuixHero(vm)
             }
         }
@@ -419,18 +533,19 @@ internal fun MuixUpdateScreen(vm: OtaViewModel) {
         if (!running) {
             if (browsing) item { OldBuildsCard(vm, vm.oldBuilds, vm.androidFilter, dl) { start(it, vm.updateSpec) } }
             else {
-                if (found != null && res != null) item { MuixFoundGroup(vm, found, res) }
+                if (found != null && res != null) item { MuixFoundSummary(vm, found, onOpenUpdate) }
                 else item { CheckCard(vm, vm.check, false, vm.checkedAt, isCn = vm.updateSpec.regionId == 1, current = vm.device, dl = dl) { start(it, vm.updateSpec) } }
                 item {
                     val loading = vm.check == CheckUi.Loading
+                    val available = found != null && updateState(vm.device, found) != UpdateState.UpToDate
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (found != null) {
-                            MuixBtn("Check again", false, Modifier.weight(0.8f), !loading) { vm.checkUpdate() }
-                            MuixBtn("Download", true, Modifier.weight(1.2f)) { start(found, vm.updateSpec) }
+                        if (available) {
+                            MuixBtn("Check again", false, Modifier.weight(0.8f), !loading) { waiting = true; vm.checkUpdate() }
+                            MuixBtn("View update", true, Modifier.weight(1.2f)) { onOpenUpdate() }
                         } else MuixBtn(
-                            if (loading) "Checking…" else if (vm.check is CheckUi.Result) "Check again" else "Check for update",
+                            if (loading) "Checking…" else if (vm.check is CheckUi.Result) "Check now" else "Check for update",
                             true, Modifier.weight(1f), !loading,
-                        ) { vm.checkUpdate() }
+                        ) { waiting = true; vm.checkUpdate() }
                     }
                 }
             }
@@ -439,15 +554,55 @@ internal fun MuixUpdateScreen(vm: OtaViewModel) {
     }
 }
 
+/** Home card after a check: tells whether the phone is current and opens the full update page. */
 @Composable
-private fun MuixFoundGroup(vm: OtaViewModel, p: OtaPackage, res: CheckResult.Found) {
+private fun MuixFoundSummary(vm: OtaViewModel, p: OtaPackage, onOpen: () -> Unit) {
+    val upToDate = updateState(vm.device, p) == UpdateState.UpToDate
+    MuixGroup {
+        MuixListRow(if (upToDate) "Your system is up to date" else "New update found", sub = statusFor(vm, p), chevron = true, onClick = onOpen)
+        MuixDivider()
+        MuixListRow("Latest build", sub = p.version, chevron = true, onClick = onOpen)
+    }
+}
+
+/** Full page for a found build: version, facts, Download, then link, changelog and source log. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MuixUpdatePage(vm: OtaViewModel, onBack: () -> Unit) {
+    val start = rememberStarter(vm)
+    val found = vm.check.foundPkg()
+    val res = (vm.check as? CheckUi.Result)?.r as? CheckResult.Found
+    val cs = MaterialTheme.colorScheme
+    BackHandler(onBack = onBack)
+    if (found == null || res == null) { LaunchedEffect(Unit) { onBack() }; return }
+    val facts = listOfNotNull(fmt(found.sizeBytes), found.source.label, found.securityPatch?.let { "Patch $it" }, vm.arbText[found.version])
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { MuixBackButton(onBack) }
+        item {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(cs.surfaceContainer).padding(20.dp)) {
+                Text(statusFor(vm, found), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = cs.primary)
+                Text(found.version, fontSize = 26.sp, fontWeight = FontWeight.Normal, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    facts.forEach { Chip(it) }
+                }
+                MuixBtn("Download", true, Modifier.fillMaxWidth().padding(top = 18.dp)) { start(found, vm.updateSpec); onBack() }
+            }
+        }
+        item { MuixFoundGroup(vm, found, res, showPackage = false) }
+    }
+}
+
+@Composable
+private fun MuixFoundGroup(vm: OtaViewModel, p: OtaPackage, res: CheckResult.Found, showPackage: Boolean = true) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val status = if (vm.linkFor == p.url) vm.linkStatus else LinkStatus.Idle
     val facts = listOfNotNull(fmt(p.sizeBytes), p.securityPatch?.let { "Patch $it" }, vm.arbText[p.version]).joinToString(" · ")
     MuixGroup {
-        MuixListRow("Package", sub = facts)
-        MuixDivider()
+        if (showPackage) { MuixListRow("Package", sub = facts); MuixDivider() }
         MuixListRow("Download link", sub = (status as? LinkStatus.Live)?.finalUrl ?: p.url,
             value = if (status == LinkStatus.Checking) "…" else "Copy", accentValue = true,
             onClick = { vm.copyFreshLink(p, false) { LinkTools.copy(ctx, "Fresh link", it) } })

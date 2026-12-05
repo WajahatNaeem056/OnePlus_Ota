@@ -232,7 +232,7 @@ fun OtherTab(vm: OtaViewModel, muix: Boolean = false) {
             }
             if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
         } else {
-            item { OutlinedButton(onClick = { vm.select(null) }) { Text("← Back to list") } }
+            item { if (muix) MuixBackButton({ vm.select(null) }) else OutlinedButton(onClick = { vm.select(null) }) { Text("← Back to list") } }
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
