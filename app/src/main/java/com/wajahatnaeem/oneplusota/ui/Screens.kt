@@ -642,7 +642,6 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                             r.securityPatch?.let { Chip("Patch $it") }
                             vm.arbText[r.version]?.let { Chip(it) }
                         }
-                        Chip("Source: Daniel Springer")
                         if (dl.isFor(pkg)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, dl) }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
