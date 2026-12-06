@@ -166,12 +166,16 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
             linkFor = pkg.url; linkStatus = LinkStatus.Checking
             val spec = if (other) otherSpec else updateSpec
             var use = pkg
+            val shown = ((if (other) otherCheck else check) as? CheckUi.Result)?.r as? CheckResult.Found
             if (spec != null) {
                 // Only the server that gave this package is asked again, so the link never jumps to another source.
                 val res = ServiceLocator.chain.check(spec, fullOnly, only = pkg.source)
                 if (res is CheckResult.Found) {
-                    use = res.pkg
-                    if (other) { otherCheck = CheckUi.Result(res); otherCheckedAt = System.currentTimeMillis() } else { check = CheckUi.Result(res); checkedAt = System.currentTimeMillis() }
+                    // One server was asked, so for the same build keep what the full check already found: changelog, patch date, source log.
+                    val sameBuild = res.pkg.version == pkg.version
+                    use = if (sameBuild) res.pkg.copy(changelog = res.pkg.changelog ?: pkg.changelog, securityPatch = res.pkg.securityPatch ?: pkg.securityPatch) else res.pkg
+                    val result = CheckResult.Found(use, if (sameBuild) shown?.notes ?: res.notes else res.notes)
+                    if (other) { otherCheck = CheckUi.Result(result); otherCheckedAt = System.currentTimeMillis() } else { check = CheckUi.Result(result); checkedAt = System.currentTimeMillis() }
                 } else message = "Couldn't get a fresh link, copied the last one."
             }
             linkFor = use.url
