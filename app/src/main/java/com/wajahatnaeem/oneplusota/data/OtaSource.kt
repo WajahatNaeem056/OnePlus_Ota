@@ -21,19 +21,22 @@ class SourceChain(private val groups: List<List<OtaSource>>, private val links: 
             // China devices: the OnePlus server only. The backup source is never asked (regionId 1 = China).
             val active = (if (dev.regionId == 1) group.filter { it.type != SourceType.OXYGEN_UPDATER } else group)
                 .filter { only == null || it.type == only }
+            val took = java.util.concurrent.ConcurrentHashMap<SourceType, Long>()
             val outs = coroutineScope {
                 active.map { s ->
                     async {
+                        val t0 = System.nanoTime()
                         // A stalled server only loses its own answer; the others still count.
                         s to (withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
                             runCatching { s.fetch(dev, fullOnly) }
                                 .getOrElse { SourceOutcome.Error("${it.javaClass.simpleName}: ${it.message}") }
-                        } ?: SourceOutcome.Error("timed out"))
+                        } ?: SourceOutcome.Error("timed out")).also { took[s.type] = (System.nanoTime() - t0) / 1_000_000 }
                     }
                 }.awaitAll()
             }
             var best: OtaPackage? = null
             val found = mutableListOf<OtaPackage>()
+            for ((s, _) in outs) { notes += "${s.type.label}: took ${took[s.type] ?: 0} ms" }
             for ((s, out) in outs) when (out) {
                 is SourceOutcome.Found -> when (val v = RegionGuard.verify(dev, out.pkg)) {
                     is RegionGuard.Verdict.Mismatch -> {
