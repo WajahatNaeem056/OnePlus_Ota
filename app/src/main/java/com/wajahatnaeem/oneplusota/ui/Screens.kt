@@ -638,7 +638,7 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                 if (isOpen) {
                     Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (r.sizeBytes > 0) Chip(fmt(r.sizeBytes))
+                            if (r.sizeBytes > 0 && !dl.isFor(pkg)) Chip(fmt(r.sizeBytes))
                             r.securityPatch?.let { Chip("Patch $it") }
                             vm.arbText[r.version]?.let { Chip(it) }
                         }
@@ -687,30 +687,39 @@ internal fun DlState.isFor(pkg: OtaPackage) = pkgOrNull()?.version == pkg.versio
 private fun androidx.compose.foundation.layout.ColumnScope.DownloadBody(vm: OtaViewModel, s: DlState) {
             when (s) {
                 is DlState.Active -> {
+                    val cs = MaterialTheme.colorScheme
                     val pct = if (s.total > 0) (s.done * 100.0 / s.total).coerceIn(0.0, 100.0) else -1.0
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                         Text(if (pct >= 0) (if (pct < 1) "%.2f%%" else "%.1f%%").format(pct) else "Downloading…",
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
+                            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
                         etaText(s.done, s.total, s.bps)?.let {
-                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                         }
                     }
                     Progress(s.done, s.total)
-                    Text("${fmt(s.done)} / ${fmt(s.total)} · ${if (s.bps > 0) "%.1f MB/s".format(s.bps / 1048576.0) else "…"} · saves to Downloads/OnePlusOTA",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    s.note?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = vm::pause) { Text("Pause") }
-                        OutlinedButton(onClick = vm::cancel) { Text("Cancel") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${fmt(s.done)} of ${fmt(s.total)}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text(if (s.bps > 0) "%.1f MB/s".format(s.bps / 1048576.0) else "…", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    s.note?.let { Text(it, color = cs.tertiary) }
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = vm::pause, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(48.dp)) { Text("Pause") }
+                        TextButton(onClick = vm::cancel, modifier = Modifier.height(48.dp)) { Text("Cancel", color = cs.error) }
                     }
                 }
                 is DlState.Paused -> {
-                    Text(s.pkg.fileName, style = MaterialTheme.typography.titleSmall)
-                    Progress(s.done, s.total)
-                    Text("Paused at ${fmt(s.done)} / ${fmt(s.total)} — ${s.reason}")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = vm::resume) { Text("Resume") }
-                        OutlinedButton(onClick = vm::cancel) { Text("Cancel") }
+                    val cs = MaterialTheme.colorScheme
+                    val pct = if (s.total > 0) (s.done * 100.0 / s.total).coerceIn(0.0, 100.0) else -1.0
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                        Text(if (pct >= 0) (if (pct < 1) "%.2f%%" else "%.1f%%").format(pct) else "Paused",
+                            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium)
+                        Text("Paused", style = MaterialTheme.typography.bodyMedium, color = cs.tertiary)
+                    }
+                    Progress(s.done, s.total, color = cs.tertiary)
+                    Text("${fmt(s.done)} of ${fmt(s.total)} saved · ${s.reason}", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(onClick = vm::resume, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(48.dp)) { Text("Resume") }
+                        TextButton(onClick = vm::cancel, modifier = Modifier.height(48.dp)) { Text("Cancel", color = cs.error) }
                     }
                 }
                 is DlState.Failed -> {
@@ -735,19 +744,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.DownloadBody(vm: OtaV
                         Spacer(Modifier.width(8.dp))
                         Text("Download complete", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = green)
                     }
-                    Text(s.pkg.version, style = MaterialTheme.typography.titleSmall)
                     Text(when (s.md5Ok) { true -> "MD5 verified"; false -> "MD5 mismatch"; null -> "No MD5 available" } +
-                        if (s.exported) " · saved to Downloads/OnePlusOTA" else "",
+                        if (s.exported) " · Downloads/OnePlusOTA" else "",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (s.exported) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = {
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
                                 runCatching {
                                     ctx.startActivity(android.content.Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)
                                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }
-                            }) { Text("Open Downloads") }
-                            OutlinedButton(onClick = { LinkTools.copy(ctx, "Path", s.path) }) { Text("Copy path") }
+                            }, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(48.dp)) {
+                                Icon(AppIcons.Folder, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                                Text("Open Downloads")
+                            }
+                            FilledTonalButton(onClick = { LinkTools.copy(ctx, "Path", s.path) }, shape = RoundedCornerShape(24.dp), modifier = Modifier.height(48.dp)) {
+                                Icon(AppIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                                Text("Path")
+                            }
                         }
                     } else {
                         Text(s.path, style = MaterialTheme.typography.bodySmall)
@@ -772,9 +786,11 @@ internal fun etaText(done: Long, total: Long, bps: Long): String? {
 }
 
 @Composable
-private fun Progress(done: Long, total: Long) {
-    if (total > 0) LinearProgressIndicator(progress = { (done.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-    else LinearProgressIndicator(Modifier.fillMaxWidth())
+private fun Progress(done: Long, total: Long, color: Color = MaterialTheme.colorScheme.primary) {
+    val m = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp))
+    if (total > 0) LinearProgressIndicator(progress = { (done.toFloat() / total).coerceIn(0f, 1f) }, modifier = m,
+        color = color, gapSize = 0.dp, drawStopIndicator = {})
+    else LinearProgressIndicator(m, color = color)
 }
 
 /** One line of the device card: round icon on the left, small label above the value. */
