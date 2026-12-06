@@ -637,16 +637,13 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                     Icon(if (isOpen) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
                 }
                 if (isOpen) {
-                    val host = remember(r.url) { runCatching { java.net.URI(r.url).host }.getOrNull() }
                     Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (r.sizeBytes > 0) Chip(fmt(r.sizeBytes))
-                            if (r.builtAt.length >= 10) Chip("Built ${r.builtAt.take(10)}")
                             r.securityPatch?.let { Chip("Patch $it") }
                             vm.arbText[r.version]?.let { Chip(it) }
-                            Chip("Source: Daniel Springer")
-                            host?.let { Chip("Host: $it") }
                         }
+                        Chip("Source: Daniel Springer")
                         if (dl.isFor(pkg)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, dl) }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
