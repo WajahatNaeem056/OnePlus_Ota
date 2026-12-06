@@ -305,19 +305,27 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     var arbText by mutableStateOf<Map<String, String>>(emptyMap())
         private set
 
-    private fun checkArb(pkg: OtaPackage) {
+    fun checkArb(pkg: OtaPackage) {
         arbText[pkg.version]?.let { if (it != "ARB N/A") return }
         arbText = arbText + (pkg.version to "ARB …")
-        viewModelScope.launch {
-            val url = if (pkg.url.contains("/downloadCheck", ignoreCase = true))
-                (ServiceLocator.linkResolver.resolve(pkg.url) as? LinkStatus.Live)?.finalUrl ?: pkg.url else pkg.url
-            val r = arbChecker.check(url)
-            val t = when {
-                r == null -> "ARB N/A"
-                r.arb == 0 -> "ARB 0 · Safe"
-                else -> "ARB ${r.arb} · Protected"
-            }
-            arbText = arbText + (pkg.version to t)
+        viewModelScope.launch { arbText = arbText + (pkg.version to arbLabel(pkg)) }
+    }
+
+    /** Same as [checkArb] but waits for the result, so a list can check its builds one after another. */
+    suspend fun checkArbAwait(pkg: OtaPackage) {
+        arbText[pkg.version]?.let { if (it != "ARB N/A" && it != "ARB …") return }
+        arbText = arbText + (pkg.version to "ARB …")
+        arbText = arbText + (pkg.version to arbLabel(pkg))
+    }
+
+    private suspend fun arbLabel(pkg: OtaPackage): String {
+        val url = if (pkg.url.contains("/downloadCheck", ignoreCase = true))
+            (ServiceLocator.linkResolver.resolve(pkg.url) as? LinkStatus.Live)?.finalUrl ?: pkg.url else pkg.url
+        val r = arbChecker.check(url)
+        return when {
+            r == null -> "ARB N/A"
+            r.arb == 0 -> "ARB 0 · Safe"
+            else -> "ARB ${r.arb} · Protected"
         }
     }
 
