@@ -156,8 +156,7 @@ private fun Root(vm: OtaViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // The bar floats over the content (no hard clip line); lists keep bottom padding so the last item scrolls above it.
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.statusBarsPadding().fillMaxSize().pointerInput(vm.device.isOnePlus) {
-            if (!vm.device.isOnePlus) return@pointerInput
+        Box(Modifier.statusBarsPadding().fillMaxSize().pointerInput(Unit) {
             val trigger = 48.dp.toPx()
             val flingV = 500.dp.toPx()
             val slop = viewConfiguration.touchSlop
@@ -188,7 +187,7 @@ private fun Root(vm: OtaViewModel) {
         }) {
             // Slides in the direction of travel, so swiping and tapping feel the same.
             AnimatedContent(
-                targetState = if (vm.device.isOnePlus) tab else 0,
+                targetState = tab,
                 transitionSpec = {
                     val dir = if (targetState > initialState) 1 else -1
                     (slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { it / 5 * dir } + fadeIn(tween(140))) togetherWith
@@ -204,7 +203,7 @@ private fun Root(vm: OtaViewModel) {
                 }
             }
         }
-        if (vm.device.isOnePlus) Box(Modifier.align(Alignment.BottomCenter)) { FloatingBar(tab) { tab = it } }
+        Box(Modifier.align(Alignment.BottomCenter)) { FloatingBar(tab) { tab = it } }
     }
     vm.appUpdate?.let { u ->
         val downloading = vm.updateProgress >= 0

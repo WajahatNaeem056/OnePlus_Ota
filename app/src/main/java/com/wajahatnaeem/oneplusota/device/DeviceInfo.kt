@@ -36,9 +36,14 @@ data class DeviceInfo(
     /** The phone's own patch levels. Blank for catalog devices = not sent. */
     val securityPatch: String = "",
     val securityPatchVendor: String = "",
+    /** Build.BRAND. Detection only; whether the app can serve the phone is decided by [otaSupport]. */
+    val brand: String = "",
 ) {
     val isOnePlus: Boolean
-        get() = manufacturer.equals("OnePlus", true) || Build.BRAND.equals("OnePlus", true)
+        get() = manufacturer.equals("OnePlus", true) || brand.equals("OnePlus", true)
+
+    /** Whether this app has an OTA source for this device. Detection never depends on it. */
+    val otaSupport: OtaSupport get() = OtaIntegrations.support(this)
 
     fun toJson(): JSONObject = JSONObject().put("manufacturer", manufacturer).put("model", model)
         .put("product", product).put("marketName", marketName).put("otaVersion", otaVersion)
@@ -47,6 +52,7 @@ data class DeviceInfo(
         .put("displayVersion", displayVersion).put("reqMode", reqMode).put("nvId", nvId)
         .put("fullOsVersion", fullOsVersion)
         .put("securityPatch", securityPatch).put("securityPatchVendor", securityPatchVendor)
+        .put("brand", brand)
 
     companion object {
         fun fromJson(o: JSONObject) = DeviceInfo(
@@ -59,6 +65,7 @@ data class DeviceInfo(
             fullOsVersion = o.optString("fullOsVersion"),
             securityPatch = o.optString("securityPatch"),
             securityPatchVendor = o.optString("securityPatchVendor"),
+            brand = o.optString("brand"),
         )
     }
 }
@@ -99,6 +106,7 @@ object DeviceReader {
             fullOsVersion = SysProps.get("persist.sys.oplus.ota_ver_display").ifBlank { Build.DISPLAY },
             securityPatch = Build.VERSION.SECURITY_PATCH.orEmpty(),
             securityPatchVendor = SysProps.get("ro.vendor.build.security_patch"),
+            brand = Build.BRAND.orEmpty(),
         )
     }
 }

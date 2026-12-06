@@ -15,6 +15,8 @@ interface OtaSource {
 class SourceChain(private val groups: List<List<OtaSource>>, private val links: LinkResolver) {
     /** [only] limits the check to one source, used to refresh a link from the same server that gave the package. */
     suspend fun check(dev: DeviceInfo, fullOnly: Boolean, only: SourceType? = null): CheckResult {
+        val support = dev.otaSupport
+        if (!support.supported) return CheckResult.Failed(listOf(support.message)) // no OTA source for this device: nothing is sent
         val notes = mutableListOf<String>()
         var sawNoUpdate = false
         for (group in groups) {

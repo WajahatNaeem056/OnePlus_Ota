@@ -114,7 +114,7 @@ fun UpdateTab(vm: OtaViewModel) {
                 Text("Official OTA updates", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        if (vm.device.isOnePlus) {
+        run {
             item {
                 Card(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -122,7 +122,7 @@ fun UpdateTab(vm: OtaViewModel) {
                         Text(vm.device.marketName.ifBlank { vm.device.model }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Chip(vm.device.model)
-                            Chip("Region ${regionName(vm.device.regionId)}")
+                            if (vm.device.otaSupport.supported) Chip("Region ${regionName(vm.device.regionId)}")
                         }
                         DeviceInfoRow(AppIcons.Android, "Android version", "Android ${Build.VERSION.RELEASE}", mono = false)
                         DeviceInfoRow(AppIcons.Ring, "OS version", vm.device.fullOsVersion.ifBlank { vm.device.displayVersion }.ifBlank { "unknown" })
@@ -132,11 +132,10 @@ fun UpdateTab(vm: OtaViewModel) {
             }
         }
 
-        if (!vm.device.isOnePlus) {
+        if (!vm.device.otaSupport.supported) {
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-                    Text("This app only works on OnePlus devices. Detected manufacturer: ${vm.device.manufacturer}",
-                        Modifier.padding(16.dp))
+                    Text(vm.device.otaSupport.message, Modifier.padding(16.dp))
                 }
             }
             return@LazyColumn

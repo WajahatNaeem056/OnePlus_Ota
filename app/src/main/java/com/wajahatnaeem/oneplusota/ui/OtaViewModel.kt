@@ -220,7 +220,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** A failure just hides the chips. */
     fun loadOldBuilds() {
-        if (oldLoading || oldAll.isNotEmpty() || !device.isOnePlus) return
+        if (oldLoading || oldAll.isNotEmpty() || !device.otaSupport.supported) return
         val model = Regex("^[A-Za-z]+\\d+").find(device.model)?.value ?: return
         viewModelScope.launch {
             oldLoading = true; oldError = null
@@ -338,6 +338,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun checkUpdate() {
+        if (!device.otaSupport.supported) return
         androidFilter = null
         viewModelScope.launch {
             check = CheckUi.Loading; linkFor = null; linkStatus = LinkStatus.Idle

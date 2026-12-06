@@ -62,7 +62,7 @@ class UpdateCheckWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
         val enabled = applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("bg_enabled", true)
         if (!enabled) return Result.success() // switched off in Settings: do nothing
         val dev = DeviceReader.read()
-        if (!dev.isOnePlus) return Result.success()
+        if (!dev.otaSupport.supported) return Result.success()
         val pkg = (ServiceLocator.chain.check(dev, fullOnly = true) as? CheckResult.Found)?.pkg
             ?: return Result.success() // offline or nothing found: the next run tries again
         if (updateState(dev, pkg) != UpdateState.Available) return Result.success()
