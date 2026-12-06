@@ -633,7 +633,6 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                     .padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(r.version, fontFamily = FontFamily.Monospace, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    if (i == 0) Chip("Latest")
                     Icon(if (isOpen) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
                 }
                 if (isOpen) {
