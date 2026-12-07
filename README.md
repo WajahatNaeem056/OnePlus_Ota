@@ -63,7 +63,7 @@ tools/        catalog validator (validate_catalog.py)
 
 ## Build
 
-CI builds automatically (see Download). Local build needs JDK 17 and Gradle 8.9:
+CI builds automatically (see Download). Local build needs JDK 17 and Gradle 9.8.2:
 
 ```
 gradle assembleDebug

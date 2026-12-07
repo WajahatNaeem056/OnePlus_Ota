@@ -19,7 +19,7 @@ jobs:
       # Installs Gradle itself, so no gradlew / wrapper files are needed in the repo.
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "9.8.2"
 
       - name: Validate device list
         run: python3 tools/validate_catalog.py
