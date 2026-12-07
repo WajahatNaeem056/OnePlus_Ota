@@ -56,7 +56,7 @@ jobs:
         run: |
           VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
           mkdir -p dist
-          cp app/build/outputs/apk/release/*.apk "dist/OnePlusOTA-v${VERSION}.apk"
+          cp app/build/outputs/apk/release/*.apk "dist/OnePlusUpdater-v${VERSION}.apk"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           ls -l dist
 
@@ -65,6 +65,6 @@ jobs:
         with:
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          name: OnePlus OTA v${{ env.VERSION }}
+          name: OnePlus Updater v${{ env.VERSION }}
           files: dist/*.apk
           generate_release_notes: true

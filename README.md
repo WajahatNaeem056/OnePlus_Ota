@@ -1,4 +1,4 @@
-# OnePlus OTA
+# OnePlus Updater
 
 A native Android app (Kotlin + Jetpack Compose) that finds, downloads and unpacks full OTA firmware for OnePlus phones, straight from OnePlus update servers.
 
@@ -25,7 +25,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 - **Regions**: Global, EU, India and China.
 - **Region guard**: a package is shown only if its own metadata matches your device and region. If it carries no readable model, it is marked unverified, not guessed.
 - **Resumable background download** as a foreground service, with a `.part` file kept on errors, MD5 verification, and Save to Downloads for the system updater's local-install picker.
-- **Partition extraction** from a link (only the needed parts are fetched using HTTP Range) or from a local OTA `.zip`, with search and multi-select. Output goes to `Downloads/OnePlusOTA/<OTA name>/`.
+- **Partition extraction** from a link (only the needed parts are fetched using HTTP Range) or from a local OTA `.zip`, with search and multi-select. Output goes to `Downloads/OnePlus Updater/<OTA name>/`.
 - **ARB check**: reads the anti-rollback index from the OTA's `xbl_config`.
 - **OnePlus-only**: the app works only on OnePlus devices.
 - **Background check**: looks for a new OTA every 6 hours and notifies you. On by default.
@@ -49,7 +49,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 ## Project structure
 
 ```
-app/src/main/java/com/wajahatnaeem/oneplusota/
+app/src/main/java/com/wajahatnaeem/oneplusupdater/
   background/ periodic OTA check and notification
   data/       OTA sources, request crypto, link resolver, region guard, device catalog
   device/     reads the phone's model, product name and region

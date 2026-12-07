@@ -18,7 +18,7 @@ def load_rows(path):
     if path:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     else:
-        req = urllib.request.Request(API, headers={"User-Agent": "OnePlus_Ota-device-check"})
+        req = urllib.request.Request(API, headers={"User-Agent": "OnePlus_Updater-device-check"})
         data = json.load(urllib.request.urlopen(req, timeout=60))
     return data["releases"]
 

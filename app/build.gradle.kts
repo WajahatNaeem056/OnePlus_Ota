@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.wajahatnaeem.oneplusota"
+    namespace = "com.wajahatnaeem.oneplusupdater"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.wajahatnaeem.oneplusota"
+        applicationId = "com.wajahatnaeem.oneplusupdater"
         minSdk = 29
         targetSdk = 37
         versionCode = 2
