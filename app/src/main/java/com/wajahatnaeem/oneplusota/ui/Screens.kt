@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -68,7 +69,6 @@ import com.wajahatnaeem.oneplusota.background.UpdateScheduler
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -293,20 +293,19 @@ fun SettingsTab(vm: OtaViewModel) {
         }
         item {
             val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Background check", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Check for a new OTA every 6 hours", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = vm.bgEnabled,
-                            modifier = Modifier.scale(0.75f),
-                            onCheckedChange = {
-                                vm.changeBgEnabled(it)
-                                if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            },
-                        )
+            Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Background check", fontSize = 14.sp)
+                        Text("Looks for a new OTA every 6 hours", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Switch(
+                        checked = vm.bgEnabled,
+                        onCheckedChange = {
+                            vm.changeBgEnabled(it)
+                            if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        },
+                    )
                 }
             }
         }
@@ -315,13 +314,22 @@ fun SettingsTab(vm: OtaViewModel) {
                 Text("About", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                 Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column {
-                            Text("OnePlus OTA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                            Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text("OnePlus OTA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                                Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            vm.updateCheckMsg?.let { msg ->
+                                val tone = if (vm.updateCheckOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                Row(Modifier.widthIn(max = 170.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (vm.updateCheckOk) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = tone)
+                                    Text(msg, fontSize = 13.sp, color = tone)
+                                }
+                            }
                         }
-                        vm.updateCheckMsg?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary) }
-                        Button(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.fillMaxWidth().height(36.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
-                            Text(if (vm.checkingApp) "Checking…" else "Check for updates", fontSize = 12.sp, maxLines = 1)
+                        FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.fillMaxWidth().height(40.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                            Icon(AppIcons.Refresh, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                            Text(if (vm.checkingApp) "Checking…" else "Check for updates", fontSize = 13.sp, maxLines = 1)
                         }
                     }
                 }
@@ -329,12 +337,12 @@ fun SettingsTab(vm: OtaViewModel) {
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Source code and developer", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                Text("Links", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                 Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        LinkRow("Source code", "WajahatNaeem056/OnePlus_Ota", false) { vm.openSource() }
-                        LinkRow("Developer", "WajahatNaeem056", true) { vm.openDeveloper() }
-                        LinkRow("Telegram community", "Join the channel", true) { vm.openTelegram() }
+                        LinkRow(AppIcons.GitHub, "Source code", "WajahatNaeem056/OnePlus_Ota", false) { vm.openSource() }
+                        LinkRow(AppIcons.Person, "Developer", "WajahatNaeem056", true) { vm.openDeveloper() }
+                        LinkRow(AppIcons.Send, "Telegram community", "Join the channel", true) { vm.openTelegram() }
                     }
                 }
             }
@@ -343,9 +351,10 @@ fun SettingsTab(vm: OtaViewModel) {
 }
 
 @Composable
-internal fun LinkRow(title: String, sub: String, divider: Boolean, onClick: () -> Unit) {
+internal fun LinkRow(icon: ImageVector, title: String, sub: String, divider: Boolean, onClick: () -> Unit) {
     if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp)
             Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
