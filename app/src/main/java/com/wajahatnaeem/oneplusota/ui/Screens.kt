@@ -285,7 +285,7 @@ private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, min
 // =================================================================================================
 @Composable
 fun SettingsTab(vm: OtaViewModel) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 120.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -305,7 +305,7 @@ fun SettingsTab(vm: OtaViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsHeader("Update checks")
                 SettingsCard {
-                    SettingsSwitchRow(AppIcons.Bell, "Background check", "Notify me when a new OTA is out", vm.bgEnabled) {
+                    SettingsSwitchRow(AppIcons.Bell, "Background check", "Get notified about new OTAs", vm.bgEnabled) {
                         vm.changeBgEnabled(it)
                         if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
@@ -322,8 +322,8 @@ fun SettingsTab(vm: OtaViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             AppLogo(48.dp)
                             Column(Modifier.weight(1f)) {
-                                Text("OnePlus OTA", fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                                Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("OnePlus OTA", fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                             when {
                                 vm.appNewerVersion != null -> StatusChip("v${vm.appNewerVersion} available", ok = false)
@@ -333,14 +333,15 @@ fun SettingsTab(vm: OtaViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             val err = vm.updateCheckMsg?.takeIf { !vm.updateCheckOk }
                             Text(err ?: lastCheckedText(vm.appLastChecked), fontSize = 13.sp, lineHeight = 17.sp,
+                                maxLines = if (err != null) 2 else 1, overflow = TextOverflow.Ellipsis,
                                 color = if (err != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f))
-                            FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.height(40.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp)) {
+                            FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.height(36.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp)) {
                                 if (vm.checkingApp) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                                 else Icon(AppIcons.Refresh, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (vm.checkingApp) "Checking…" else "Check now", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (vm.checkingApp) "Checking…" else "Check now", fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -363,8 +364,8 @@ fun SettingsTab(vm: OtaViewModel) {
 /** Small primary-colored label above each Settings group. */
 @Composable
 private fun SettingsHeader(text: String) {
-    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 2.dp))
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp, color = MaterialTheme.colorScheme.primary,
+        maxLines = 1, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
 }
 
 @Composable
@@ -388,9 +389,9 @@ private fun SettingsSwitchRow(icon: ImageVector, title: String, sub: String, che
         .padding(horizontal = 16.dp, vertical = 14.dp).alpha(alpha),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp)
-            Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
@@ -411,9 +412,9 @@ private fun IntervalRow(minutes: Int, enabled: Boolean, onPick: (Int) -> Unit) {
         .padding(horizontal = 16.dp, vertical = 14.dp).alpha(if (enabled) 1f else 0.45f),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(AppIcons.Schedule, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text("Check every", fontSize = 16.sp)
-            Text(intervalLabel(minutes), fontSize = 13.sp, color = cs.onSurfaceVariant)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Check every", fontSize = 16.sp, maxLines = 1)
+            Text(intervalLabel(minutes), fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1)
         }
         // The menu is anchored at the chevron so it opens on the right, under the row.
         Box {
@@ -465,8 +466,8 @@ private fun lastCheckedText(millis: Long): String {
     val time = java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(then.time)
     val sameDay = then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) &&
         then.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR)
-    return if (sameDay) "Last checked today, $time"
-    else "Last checked ${java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(then.time)}, $time"
+    return if (sameDay) "Checked today, $time"
+    else "Checked ${java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(then.time)}, $time"
 }
 
 /** The launcher icon (blue gradient, progress ring, download arrow) drawn small for the About card. */
@@ -492,8 +493,8 @@ internal fun LinkRow(icon: ImageVector, title: String, sub: String, divider: Boo
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontSize = 16.sp, maxLines = 1)
             Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(AppIcons.OpenOutward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
