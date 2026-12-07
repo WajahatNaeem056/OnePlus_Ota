@@ -65,7 +65,7 @@ import java.io.File
 
 // ───────────────────────── Gezinme durumu (OnePlus Updater içine gömülü) ─────────────────────────
 
-private enum class Push { None, Kind, Region }
+internal enum class Push { None, Kind, Region }
 
 /** Flasher Builder'ın kendi ekran durumu; sekme değişse de korunur. */
 class FlasherNav {
