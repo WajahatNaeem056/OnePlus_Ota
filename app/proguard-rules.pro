@@ -21,3 +21,13 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Room creates its generated database class by name and calls its no-arg constructor.
+# WorkManager's own database (WorkDatabase) depends on this. Without it the app
+# crashes at start: "Failed to create an instance of class androidx.work.impl.WorkDatabase".
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
+-dontwarn androidx.room.paging.**
+
+# androidx.startup creates its initializers by name (WorkManager starts this way).
+-keep class * extends androidx.startup.Initializer { <init>(); }
