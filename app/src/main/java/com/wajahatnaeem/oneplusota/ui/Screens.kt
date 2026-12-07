@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -285,8 +288,8 @@ fun SettingsTab(vm: OtaViewModel) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Theme", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsHeader("Theme")
                 Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         ThemeOption("AMOLED", vm.themeMode == 3) { vm.setTheme(3) }
@@ -299,62 +302,171 @@ fun SettingsTab(vm: OtaViewModel) {
         }
         item {
             val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-            Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Background check", fontSize = 14.sp)
-                        Text("Looks for a new OTA every 6 hours", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsHeader("Update checks")
+                SettingsCard {
+                    SettingsSwitchRow(AppIcons.Bell, "Background check", "Notify me when a new OTA is out", vm.bgEnabled) {
+                        vm.changeBgEnabled(it)
+                        if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    Switch(
-                        checked = vm.bgEnabled,
-                        onCheckedChange = {
-                            vm.changeBgEnabled(it)
-                            if (it && Build.VERSION.SDK_INT >= 33) askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        },
-                    )
+                    SettingsDivider()
+                    IntervalRow(vm.bgMinutes, enabled = vm.bgEnabled) { vm.changeBgMinutes(it) }
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("About", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            AppLogo(34.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsHeader("About")
+                SettingsCard {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            AppLogo(48.dp)
                             Column(Modifier.weight(1f)) {
-                                Text("OnePlus OTA", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                                Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("OnePlus OTA", fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                                Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            vm.updateCheckMsg?.let { msg ->
-                                val tone = if (vm.updateCheckOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                Row(Modifier.widthIn(max = 170.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    if (vm.updateCheckOk) Icon(AppIcons.CheckCircle, null, Modifier.size(16.dp), tint = tone)
-                                    Text(msg, fontSize = 12.sp, color = tone)
-                                }
+                            when {
+                                vm.appNewerVersion != null -> StatusChip("v${vm.appNewerVersion} available", ok = false)
+                                vm.updateCheckOk -> StatusChip("Up to date", ok = true)
                             }
                         }
-                        FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.fillMaxWidth().height(38.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
-                            Icon(AppIcons.Refresh, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-                            Text(if (vm.checkingApp) "Checking…" else "Check for updates", fontSize = 13.sp, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val err = vm.updateCheckMsg?.takeIf { !vm.updateCheckOk }
+                            Text(err ?: lastCheckedText(vm.appLastChecked), fontSize = 13.sp, lineHeight = 17.sp,
+                                color = if (err != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f))
+                            FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.height(40.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp)) {
+                                if (vm.checkingApp) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                else Icon(AppIcons.Refresh, null, Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (vm.checkingApp) "Checking…" else "Check now", fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                            }
                         }
                     }
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Links", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
-                Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        LinkRow(AppIcons.GitHub, "Source code", "WajahatNaeem056/OnePlus_Ota", false) { vm.openSource() }
-                        LinkRow(AppIcons.Person, "Developer", "WajahatNaeem056", true) { vm.openDeveloper() }
-                        LinkRow(AppIcons.Send, "Telegram community", "Join the channel", true) { vm.openTelegram() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsHeader("Links")
+                SettingsCard {
+                    LinkRow(AppIcons.Code, "Source code", "GitHub · OnePlus_Ota", false) { vm.openSource() }
+                    LinkRow(AppIcons.PersonOutline, "Developer", "WajahatNaeem056", true) { vm.openDeveloper() }
+                    LinkRow(AppIcons.SendOutline, "Telegram", "@JerryTweaks", true) { vm.openTelegram() }
+                }
+            }
+        }
+    }
+}
+
+/** Small primary-colored label above each Settings group. */
+@Composable
+private fun SettingsHeader(text: String) {
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 2.dp))
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxWidth()) { content() }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+}
+
+/** Icon, title + subtitle and a switch; the whole row toggles. Dimmed when the group is off. */
+@Composable
+private fun SettingsSwitchRow(icon: ImageVector, title: String, sub: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val alpha = if (enabled) 1f else 0.45f
+    Row(Modifier.fillMaxWidth()
+        .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+        .padding(horizontal = 16.dp, vertical = 14.dp).alpha(alpha),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp)
+            Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+private fun intervalLabel(minutes: Int): String = when {
+    minutes < 60 -> "$minutes minutes"
+    minutes == 60 -> "1 hour"
+    else -> "${minutes / 60} hours"
+}
+
+/** "Check every" row: opens the same rounded menu style as the Android version picker. */
+@Composable
+private fun IntervalRow(minutes: Int, enabled: Boolean, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled) { open = true }
+        .padding(horizontal = 16.dp, vertical = 14.dp).alpha(if (enabled) 1f else 0.45f),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(AppIcons.Schedule, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+        Column(Modifier.weight(1f)) {
+            Text("Check every", fontSize = 16.sp)
+            Text(intervalLabel(minutes), fontSize = 13.sp, color = cs.onSurfaceVariant)
+        }
+        // The menu is anchored at the chevron so it opens on the right, under the row.
+        Box {
+            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+            DropdownMenu(
+                expanded = open, onDismissRequest = { open = false },
+                modifier = Modifier.width(168.dp), offset = DpOffset(0.dp, 8.dp),
+                shape = RoundedCornerShape(24.dp), containerColor = cs.surfaceContainerHigh,
+                border = BorderStroke(1.dp, cs.outlineVariant), shadowElevation = 12.dp,
+            ) {
+                UpdateScheduler.choices.forEach { m ->
+                    val on = m == minutes
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (on) cs.secondaryContainer else Color.Transparent)
+                        .selectable(selected = on, role = Role.RadioButton) { open = false; onPick(m) }
+                        .heightIn(min = 38.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(intervalLabel(m), style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (on) cs.onSecondaryContainer else cs.onSurface, modifier = Modifier.weight(1f))
+                        if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.primary)
                     }
                 }
             }
         }
     }
+}
+
+/** Result of the real app-update check: green "Up to date" or a "vX available" pill. Hidden until a check answers. */
+@Composable
+private fun StatusChip(text: String, ok: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val dark = cs.surface.luminance() < 0.5f
+    val bg = if (!ok) cs.primaryContainer else if (dark) Color(0xFF1E3324) else Color(0xFFDDF3E2)
+    val fg = if (!ok) cs.onPrimaryContainer else if (dark) Color(0xFFA6E3B5) else Color(0xFF1B5E2E)
+    Row(Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(if (ok) AppIcons.Check else AppIcons.UpdateAvailable, null, Modifier.size(14.dp), tint = fg)
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = fg, maxLines = 1)
+    }
+}
+
+/** "Last checked today, 8:42 AM" / "Last checked 5 Dec, 8:42 AM" / "Not checked yet". */
+private fun lastCheckedText(millis: Long): String {
+    if (millis <= 0L) return "Not checked yet"
+    val then = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+    val now = java.util.Calendar.getInstance()
+    val time = java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(then.time)
+    val sameDay = then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR) &&
+        then.get(java.util.Calendar.DAY_OF_YEAR) == now.get(java.util.Calendar.DAY_OF_YEAR)
+    return if (sameDay) "Last checked today, $time"
+    else "Last checked ${java.text.SimpleDateFormat("d MMM", java.util.Locale.ENGLISH).format(then.time)}, $time"
 }
 
 /** The launcher icon (blue gradient, progress ring, download arrow) drawn small for the About card. */
@@ -376,14 +488,15 @@ private fun AppLogo(size: androidx.compose.ui.unit.Dp) {
 
 @Composable
 internal fun LinkRow(icon: ImageVector, title: String, sub: String, divider: Boolean, onClick: () -> Unit) {
-    if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+    if (divider) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp)
-            Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, fontSize = 16.sp)
+            Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("↗", fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
+        Icon(AppIcons.OpenOutward, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

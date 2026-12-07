@@ -33,6 +33,8 @@ import java.util.concurrent.TimeUnit
 object UpdateScheduler {
     /** minutes to label. 0 = off. Android's minimum for periodic work is 15 minutes. */
     val options = listOf(0 to "Off", 15 to "15 min", 30 to "30 min", 60 to "1 h", 180 to "3 h", 360 to "6 h", 720 to "12 h", 1440 to "24 h")
+    /** What the "Check every" menu offers, in minutes. Shorter than 1 hour only drains battery for no gain. */
+    val choices = listOf(60, 180, 360, 720, 1440)
     private const val NAME = "ota_background_check"
     private const val NOW = "ota_check_now"
     /** Background check is ON by default (6 hours). Android may still run it a little late to save battery. */

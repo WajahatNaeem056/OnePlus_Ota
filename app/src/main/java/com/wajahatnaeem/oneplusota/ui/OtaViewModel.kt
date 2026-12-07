@@ -61,6 +61,10 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     var bgEnabled by mutableStateOf(prefs.getBoolean("bg_enabled", true))
         private set
 
+    /** How often the background check runs, in minutes (one of UpdateScheduler.options, never 0). */
+    var bgMinutes by mutableIntStateOf(prefs.getInt("bg_minutes", UpdateScheduler.DEFAULT_MINUTES))
+        private set
+
     init { applyBackgroundCheck() }
 
     fun changeBgEnabled(on: Boolean) {
@@ -68,8 +72,14 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
         applyBackgroundCheck()
     }
 
+    fun changeBgMinutes(minutes: Int) {
+        if (minutes <= 0 || minutes == bgMinutes) return
+        bgMinutes = minutes; prefs.edit().putInt("bg_minutes", minutes).apply()
+        if (bgEnabled) UpdateScheduler.apply(app, bgMinutes)
+    }
+
     private fun applyBackgroundCheck() {
-        if (bgEnabled) { UpdateScheduler.apply(app, UpdateScheduler.DEFAULT_MINUTES); UpdateScheduler.checkNow(app) }
+        if (bgEnabled) { UpdateScheduler.apply(app, bgMinutes); UpdateScheduler.checkNow(app) }
         else UpdateScheduler.apply(app, 0)
     }
 
@@ -81,17 +91,36 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var updateCheckOk by mutableStateOf(false)
         private set
+    /** When the app-update check last succeeded (epoch millis), 0 = never. */
+    var appLastChecked by mutableLongStateOf(prefs.getLong("app_last_checked", 0L))
+        private set
+
+    /** Newer release seen by the last check (stays after the popup is dismissed); null = none found. */
+    var appNewerVersion by mutableStateOf<String?>(null)
+        private set
 
     /** Manual app-update check from Settings. A newer release opens the usual update popup. */
     fun checkAppUpdate() {
         if (checkingApp) return
-        viewModelScope.launch {
-            checkingApp = true; updateCheckMsg = null; updateCheckOk = false
-            AppUpdateChecker.checkResult(ServiceLocator.http, com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME)
-                .onSuccess { if (it != null) appUpdate = it else { updateCheckMsg = "Up to date"; updateCheckOk = true } }
-                .onFailure { updateCheckMsg = "Couldn't check. Check your connection and try again." }
-            checkingApp = false
-        }
+        viewModelScope.launch { runAppCheck(manual = true) }
+    }
+
+    /**
+     * Asks GitHub for the latest release; the About card shows only what this answer says (nothing is assumed).
+     * The check on open is quiet: a network error there shows nothing; a manual check shows the error.
+     */
+    private suspend fun runAppCheck(manual: Boolean) {
+        checkingApp = true
+        if (manual) { updateCheckMsg = null; updateCheckOk = false }
+        AppUpdateChecker.checkResult(ServiceLocator.http, com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME)
+            .onSuccess {
+                appLastChecked = System.currentTimeMillis(); prefs.edit().putLong("app_last_checked", appLastChecked).apply()
+                appNewerVersion = it?.version
+                if (it != null) { appUpdate = it; updateCheckMsg = null; updateCheckOk = false }
+                else { updateCheckMsg = "Up to date"; updateCheckOk = true }
+            }
+            .onFailure { if (manual) updateCheckMsg = "Couldn't check. Check your connection and try again." }
+        checkingApp = false
     }
 
     fun openSource() = openUrl("https://github.com/WajahatNaeem056/OnePlus_Ota")
@@ -191,9 +220,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     init {
         DownloadCenter.restore(store)
         // On open only the app's own update is checked (popup). The OTA check runs when the person presses Check for update.
-        viewModelScope.launch {
-            appUpdate = AppUpdateChecker.check(ServiceLocator.http, com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME)
-        }
+        viewModelScope.launch { runAppCheck(manual = false) }
     }
 
     fun setRegion(id: Int?) { regionId = id }
