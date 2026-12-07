@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import com.wajahatnaeem.oneplusupdater.BuildConfig
 import com.wajahatnaeem.oneplusupdater.data.OtaPackage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -171,7 +172,7 @@ class ResumableDownloader(private val http: OkHttpClient, private val net: Netwo
                     val from = pos.get(i)
                     val rb = Request.Builder().url(job.pkg.url)
                         .header("Accept-Encoding", "identity")
-                        .header("User-Agent", "OnePlusUpdater/0.1")
+                        .header("User-Agent", "OnePlusUpdater/${BuildConfig.VERSION_NAME}")
                         .header("Range", "bytes=$from-$end")
                     if (useCheckHeaders) rb.header("userId", "oplus-ota|16002018").header("User-Agent", "okhttp/3.12.12")
                     val call = client.newCall(rb.build())
@@ -244,7 +245,7 @@ class ResumableDownloader(private val http: OkHttpClient, private val net: Netwo
 
             val rb = Request.Builder().url(job.pkg.url)
                 .header("Accept-Encoding", "identity") // keep Range / Content-Length byte-exact
-                .header("User-Agent", "OnePlusUpdater/0.1")
+                .header("User-Agent", "OnePlusUpdater/${BuildConfig.VERSION_NAME}")
             if (job.pkg.url.contains("/downloadCheck", ignoreCase = true)) {
                 // OnePlus link-check endpoint: only answers with these headers, then redirects to the CDN.
                 rb.header("userId", "oplus-ota|16002018").header("User-Agent", "okhttp/3.12.12")
