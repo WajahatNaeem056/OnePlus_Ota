@@ -63,22 +63,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-// ───────────────────────── Gezinme durumu (OnePlus Updater içine gömülü) ─────────────────────────
+// ───────────────────────── Navigation state (embedded in OnePlus Updater) ─────────────────────────
 
 internal enum class Push { None, Kind, Region }
 
-/** Flasher Builder'ın kendi ekran durumu; sekme değişse de korunur. */
+/** Flasher Builder's own screen state; kept when the tab changes. */
 class FlasherNav {
     internal var push by mutableStateOf(Push.None)
     internal var showDevices by mutableStateOf(false)
     internal var sheetDismissed by mutableStateOf(false)
-    var sourceMode by mutableStateOf(0)   // 0: bağlantı, 1: dosya
+    var sourceMode by mutableStateOf(0)   // 0: link, 1: file
 }
 
 @Composable
 fun rememberFlasherNav(): FlasherNav = remember { FlasherNav() }
 
-/** Sayfa: 0 = Build, 1 = Log. Başlık ve Build | Log anahtarı ikisinde de aynı. */
+/** Page: 0 = Build, 1 = Log. The title and the Build | Log switch are the same on both. */
 @Composable
 fun FlasherPage(vm: MainViewModel, nav: FlasherNav, page: Int, onPage: (Int) -> Unit, dark: Boolean?) {
     FlasherTheme(dark = dark) {
@@ -106,13 +106,13 @@ fun FlasherPage(vm: MainViewModel, nav: FlasherNav, page: Int, onPage: (Int) -> 
     }
 }
 
-/** Tam ekran sayfalar (cihaz seçimi, tür/bölge, build sayfası, uyarılar). Alt çubuğun üstünde çizilsin diye Root'ta çağrılır. */
+/** Full-screen pages (device picker, kind/region, build page, alerts). Called from Root so they draw above the bottom bar. */
 @Composable
 fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: Boolean?) {
     val ui by vm.ui.collectAsState()
 
     LaunchedEffect(ui.phase) { if (ui.phase == Phase.Running) nav.sheetDismissed = false }
-    // Çıkarılan imajlar / taşınan OTA dosyası diskte değişir; liste her durum değişiminde diskten okunur.
+    // Extracted images / the moved OTA file change on disk; the list is re-read from disk on every state change.
     LaunchedEffect(ui.phase) { vm.refreshStaged() }
 
     if (!visible) return
@@ -165,7 +165,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
         }
     }
 }
-// ───────────────────────── Ortak bileşenler ─────────────────────────
+// ───────────────────────── Shared components ─────────────────────────
 
 @Composable
 private fun LargeTitle(text: String) {
@@ -208,7 +208,7 @@ private fun IosRow(
     }
 }
 
-/** iOS stili 30×30 renkli köşeli rozet, satırların başındaki simgeler için (Tür, Bölge…). */
+/** iOS-style 30×30 coloured rounded badge for the icons at the start of rows (Kind, Region…). */
 @Composable
 private fun IconBadge(color: Color, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(color), contentAlignment = Alignment.Center) {
@@ -216,7 +216,7 @@ private fun IconBadge(color: Color, icon: androidx.compose.ui.graphics.vector.Im
     }
 }
 
-/** Satırları kart içinde, aralarına ince ayırıcı koyarak dizer (ilk/son satırın önünde/sonrasında çizgi olmaz). */
+/** Lays rows out in a card with thin dividers between them (no line before the first or after the last row). */
 @Composable
 private fun <T> IosRows(items: List<T>, row: @Composable (T) -> Unit) {
     val pal = LocalIosPalette.current
@@ -255,7 +255,7 @@ private fun SegmentedRow(options: List<Pair<String, String>>, selected: String, 
     }
 }
 
-/** Satır görünümlü, tek satırlık, kenarlıksız metin alanı (uzun bağlantılar büyümez, yatay kayar). */
+/** Row-style, single-line, borderless text field (long links don't grow, they scroll horizontally). */
 @Composable
 private fun RowTextField(value: String, onValue: (String) -> Unit, placeholder: String = "") {
     val pal = LocalIosPalette.current
@@ -306,7 +306,7 @@ private fun regionLabel(code: String): String = when (code) {
     else -> code
 }
 
-// ───────────────────────── Oluştur sekmesi ─────────────────────────
+// ───────────────────────── Build tab ─────────────────────────
 
 @Composable
 private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -> Unit, onOpenRegion: () -> Unit, onOpenDevices: () -> Unit) {
@@ -315,7 +315,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
     val scope = rememberCoroutineScope()
     val form = vm.form
     val scan by vm.scan.collectAsState()
-    var sourceMode by nav::sourceMode   // 0: bağlantı, 1: dosya
+    var sourceMode by nav::sourceMode   // 0: link, 1: file
     var freeGb by remember { mutableStateOf(0.0) }
     LaunchedEffect(Unit) { freeGb = LocalEngine.freeBytes(ctx) / 1e9 }
 
@@ -434,7 +434,7 @@ private fun SourceBlock(
     }
 }
 
-// ───────────────────────── Günlük sekmesi ─────────────────────────
+// ───────────────────────── Log tab ─────────────────────────
 
 @Composable
 private fun LogTabContent(vm: MainViewModel) {
@@ -459,7 +459,7 @@ private fun LogTabContent(vm: MainViewModel) {
     Spacer(Modifier.height(40.dp))
 }
 
-// ───────────────────────── Cihaz seçimi (alt sayfa) ─────────────────────────
+// ───────────────────────── Device picker (bottom sheet) ─────────────────────────
 
 @Composable
 private fun DeviceSheet(vm: MainViewModel, onClose: () -> Unit) {
@@ -522,7 +522,7 @@ private fun SearchField(value: String, onValue: (String) -> Unit) {
     }
 }
 
-// ───────────────────────── Seçim sayfaları (tür / bölge / dil) ─────────────────────────
+// ───────────────────────── Option pages (kind / region / language) ─────────────────────────
 
 @Composable
 private fun OptionPushScreen(
@@ -546,7 +546,7 @@ private fun OptionPushScreen(
     }
 }
 
-// ───────────────────────── Build sayfası (tam ekran sayfa) ─────────────────────────
+// ───────────────────────── Build page (full screen) ─────────────────────────
 
 @Composable
 private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCancel: () -> Unit, onClose: () -> Unit) {
@@ -559,7 +559,7 @@ private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCance
     val fraction = if (ui.busy) animated else 1f
     val stepLogs by LocalEngine.stepLogs.collectAsState()
     var expandedStep by remember { mutableStateOf<Int?>(null) }
-    // Satırlar gerçek build adımlarına karşılık gelir. OTA cihazdan seçildiyse "indiriliyor" yerine "hazırlanıyor" yazar.
+    // Rows match the real build steps. If the OTA was picked from the device, it shows "preparing" instead of "downloading".
     val stepLabels = listOf(
         stringResource(R.string.step_bloat),
         stringResource(if (ui.fromFile) R.string.step_ota_file else R.string.step_ota_link),
@@ -579,10 +579,10 @@ private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCance
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {   // tam kare: halka daire kalır
+                    Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {   // exact square: the ring stays a circle
                         Canvas(Modifier.fillMaxSize()) {
                             val stroke = 14.dp.toPx()
-                            val diameter = size.minDimension - stroke                    // çizgi kalınlığı kadar pay: kenarlar kırpılmaz
+                            val diameter = size.minDimension - stroke                    // inset by the stroke width so the edges aren't clipped
                             val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
                             val arcSize = Size(diameter, diameter)
                             drawArc(color = pal.fill, startAngle = -90f, sweepAngle = 360f, useCenter = false, topLeft = topLeft, size = arcSize, style = Stroke(stroke))
@@ -645,7 +645,7 @@ private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCance
     }
 }
 
-/** Cihazdan dosya seçilince (kopyalanırken) ekranın altında beliren küçük ilerleme kartı. */
+/** Small progress card at the bottom of the screen while a file picked from the device is being copied. */
 @Composable
 private fun CopyProgressCard(progress: Float, modifier: Modifier = Modifier) {
     val pal = LocalIosPalette.current
@@ -655,14 +655,14 @@ private fun CopyProgressCard(progress: Float, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.staging_title), Modifier.weight(1f), color = pal.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 if (progress > 0f) Text("%${(progress * 100).toInt()}", color = pal.mute, fontSize = 14.sp)
             }
-            // Dosya boyutu bilinmiyorsa belirsiz (kayan) çubuk gösterilir.
+            // If the file size is unknown, an indeterminate bar is shown.
             if (progress > 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = pal.blue, trackColor = pal.fill)
             else LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = pal.blue, trackColor = pal.fill)
         }
     }
 }
 
-/** Adım satırı: 0 bekliyor (boş daire), 1 sürüyor (dönen gösterge), 2 bitti (yeşil onay). */
+/** Step row: 0 waiting (empty circle), 1 running (spinner), 2 done (green tick). */
 @Composable
 private fun StepRow(label: String, state: Int, expanded: Boolean, onToggle: () -> Unit, lines: List<String>, liveMessage: String?) {
     val pal = LocalIosPalette.current
@@ -700,13 +700,13 @@ private fun StepRow(label: String, state: Int, expanded: Boolean, onToggle: () -
     }
 }
 
-/** Build dışı yan işlemler (imaj tarama/çıkarma) için üstte küçük durum şeridi. */
+/** Small status strip at the top for side tasks outside a build (image scan/extract). */
 @Composable
 private fun SideTaskBanner(ui: Ui, onCancel: () -> Unit) {
     val pal = LocalIosPalette.current
     if (ui.isBuild || ui.message.isBlank()) return
     if (!ui.busy && ui.phase != Phase.Idle) return
-    // "İptal edildi" bir başarı değil: yeşil onayla göstermeyiz.
+    // "Cancelled" is not a success: don't show it with a green tick.
     if (!ui.busy && ui.message == stringResource(R.string.cancelled)) return
     IosCard(Modifier.padding(bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -718,7 +718,7 @@ private fun SideTaskBanner(ui: Ui, onCancel: () -> Unit) {
     }
 }
 
-// ───────────────────────── Eksik bilgi uyarısı ─────────────────────────
+// ───────────────────────── Missing info alert ─────────────────────────
 
 @Composable
 private fun MissingInfoAlert(message: String, onDismiss: () -> Unit) {

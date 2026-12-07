@@ -3,7 +3,7 @@ package com.wajahatnaeem.oneplusupdater.flasher
 import android.content.Context
 import androidx.annotation.StringRes
 
-/** Arayüz dışı kodun (motorlar, servis) yerelleştirilmiş metin alabilmesi için uygulama bağlamı. */
+/** App context so non-UI code (engines, service) can get string resources. */
 object Str {
     private lateinit var app: Context
 

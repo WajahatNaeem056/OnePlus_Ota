@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="flasher_app_name">Flasher Builder</string>
-    <string name="language">Language</string>
-    <string name="lang_system">System default</string>
-    <string name="lang_en">English</string>
-    <string name="lang_tr">Türkçe</string>
     <string name="cancel">Cancel</string>
     <string name="start_build">Start build</string>
     <string name="remove">Remove</string>

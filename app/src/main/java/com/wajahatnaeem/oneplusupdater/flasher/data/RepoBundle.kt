@@ -8,13 +8,13 @@ import java.io.IOException
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.tukaani.xz.XZInputStream
 
-/** APK içindeki repo.tar.xz'i (Flasher_Builder'ın build için gereken kısmı) uygulama deposuna açar. */
+/** Extracts repo.tar.xz from the APK (the part of Flasher_Builder needed to build) into app storage. */
 object RepoBundle {
     @Synchronized
     fun ensure(ctx: Context): File {
         val dest = File(ctx.filesDir, "repo")
         val stamp = File(ctx.filesDir, "repo.stamp")
-        // Her uygulama güncellemesinde yeniden açılır.
+        // Re-extracted after every app update.
         val expected = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime.toString()
         if (dest.isDirectory && stamp.isFile && stamp.readText() == expected) return dest
 

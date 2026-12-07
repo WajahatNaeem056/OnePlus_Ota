@@ -3,13 +3,13 @@ package com.wajahatnaeem.oneplusupdater.flasher.data
 import android.os.Build
 
 /**
- * Telefonun pazarlama adını sistem özelliklerinden okuyup katalogdaki bir cihazla eşleştirir.
- * Tahmin yapmaz: yalnızca ad tam olarak eşleşirse ("5G" son eki hariç) bir cihaz döndürür.
+ * Reads the phone's marketing name from system properties and matches it to a device in the catalog.
+ * Never guesses: returns a device only on an exact name match (ignoring a "5G" suffix).
  */
 object DeviceDetector {
     data class Info(val matched: DeviceEntry?, val marketName: String, val model: String)
 
-    // Sırayla denenir; ilk dolu olan kullanılır. OnePlus/OPPO/Realme (ColorOS) pazarlama adını bu özelliklerde tutar.
+    // Tried in order; the first non-empty one is used. OnePlus/OPPO/Realme (ColorOS) keep the marketing name in these properties.
     private val MARKET_PROPS = listOf(
         "ro.vendor.oplus.market.name", "ro.oplus.market.name", "ro.vendor.oplus.market.enname",
         "ro.product.marketname", "ro.product.odm.marketname", "ro.product.vendor.marketname",
@@ -23,7 +23,7 @@ object DeviceDetector {
 
     private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
-    /** Katalog adıyla birebir eşleşme; "OnePlus 13 5G" gibi yalnızca "5G" ekini tolere eder. */
+    /** Exact match with the catalog name; only tolerates a "5G" suffix like "OnePlus 13 5G". */
     fun match(candidate: String, catalog: List<DeviceEntry>): DeviceEntry? {
         val n = norm(candidate)
         if (n.isEmpty()) return null
@@ -31,7 +31,7 @@ object DeviceDetector {
         return catalog.firstOrNull { norm(it.name) == n || norm(it.name) == n2 }
     }
 
-    /** Arka plan iş parçacığında çağırın (getprop süreçleri başlatır). */
+    /** Call on a background thread (starts getprop processes). */
     fun detect(catalog: List<DeviceEntry>): Info {
         val model = Build.MODEL.orEmpty()
         var firstSeen = ""
@@ -41,7 +41,7 @@ object DeviceDetector {
             if (firstSeen.isEmpty()) firstSeen = v
             match(v, catalog)?.let { return Info(it, v, model) }
         }
-        // Son çare: Build.MODEL bazen pazarlama adını taşır.
+        // Last resort: Build.MODEL sometimes carries the marketing name.
         match(model, catalog)?.let { return Info(it, firstSeen.ifEmpty { model }, model) }
         return Info(null, firstSeen, model)
     }

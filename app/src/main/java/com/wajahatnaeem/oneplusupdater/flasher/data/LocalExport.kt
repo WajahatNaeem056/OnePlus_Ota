@@ -13,7 +13,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** Biten ZIP'i (ve .sha256 dosyasını) Download/FlasherBuilder klasörüne kopyalar; izin gerekmez (MediaStore). */
+/** Copies the finished ZIP (and its .sha256 file) to Download/FlasherBuilder; no permission needed (MediaStore). */
 object LocalExport {
     suspend fun toDownloads(ctx: Context, zip: File, onProgress: (Float) -> Unit): String =
         withContext(Dispatchers.IO) {

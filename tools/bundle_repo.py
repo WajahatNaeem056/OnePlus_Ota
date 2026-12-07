@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Flasher_Builder deposunun cihazda build için gereken kısmını app/src/main/assets/repo.zip olarak paketler.
+"""Packs the part of the Flasher_Builder repo needed for on-device builds into app/src/main/assets/repo.tar.xz.
 
-Kullanım:
+Usage:
     python3 tools/bundle_repo.py                                   # koaaN/Flasher_Builder main
     python3 tools/bundle_repo.py --repo https://github.com/Senan521/Flasher_Builder.git --ref main
-    python3 tools/bundle_repo.py --repo /yerel/klasör              # yerel kopya
+    python3 tools/bundle_repo.py --repo /local/folder               # local copy
 
-x86 Linux/Windows araçları (lpmake/, otaripper/) ve masaüstü arayüzü dahil edilmez; cihazda arm64 sürümleri kullanılır.
+x86 Linux/Windows tools (lpmake/, otaripper/) and the desktop GUI are left out; the device uses the arm64 builds.
 """
 import argparse
 import io
@@ -20,7 +20,7 @@ INCLUDE_DIRS = ['flasher_builder', 'scripts', 'build_scripts', 'build_tools_asse
                 'Platform-Tools', 'bloat', 'otaripper', 'lpmake']
 INCLUDE_FILES = ['.github/workflows/build_tools.yml', 'THIRD-PARTY-NOTICES.md', 'LICENSE', 'LICENSE.md']
 EXCLUDE_NAMES = {'gui.py', 'updates.py', '__pycache__', '.git', '.DS_Store'}
-# normalize_assets() otaripper/ ve lpmake/ klasörlerini kopyalar; klasörler kalır, x86 binary'leri çıkarılır.
+# normalize_assets() copies the otaripper/ and lpmake/ folders; the folders stay, the x86 binaries are dropped.
 HOST_BINARIES = {'otaripper', 'otaripper.exe', 'lpmake', 'lpmake.exe', 'cygwin1.dll'}
 
 
@@ -58,7 +58,7 @@ def main():
             for name in INCLUDE_DIRS:
                 base = root / name
                 if not base.is_dir():
-                    sys.exit(f'Eksik klasör: {name} (depo yapısı değişmiş olabilir)')
+                    sys.exit(f'Missing folder: {name} (the repo layout may have changed)')
                 for path in sorted(base.rglob('*')):
                     if not path.is_file() or path.is_symlink() or (set(path.parts) & EXCLUDE_NAMES):
                         continue
@@ -69,12 +69,12 @@ def main():
                 if (root / name).is_file():
                     add(root / name)
             if not (root / '.github/workflows/build_tools.yml').is_file():
-                sys.exit('build_tools.yml bulunamadı: Catalog bu dosyayı okur.')
+                sys.exit('build_tools.yml not found: Catalog reads this file.')
             data = (version + '\n').encode()
             info = tarfile.TarInfo('REPO_VERSION')
             info.size = len(data)
             z.addfile(info, io.BytesIO(data))
-    print(f'{out}: {count} dosya, {out.stat().st_size / 1e6:.1f} MB, sürüm {version[:12]}')
+    print(f'{out}: {count} files, {out.stat().st_size / 1e6:.1f} MB, version {version[:12]}')
 
 
 if __name__ == '__main__':

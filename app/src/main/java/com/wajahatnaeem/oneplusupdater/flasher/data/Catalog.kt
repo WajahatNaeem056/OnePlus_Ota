@@ -7,7 +7,7 @@ data class RegionEntry(val region: String, val needsBase: Boolean)
 data class KindEntry(val kind: String, val regions: List<RegionEntry>)
 data class DeviceEntry(val name: String, val types: List<KindEntry>)
 
-/** assets/catalog.json: repo'daki build_tools.yml tablolarından üretilen geçerli 86 kombinasyon. */
+/** assets/catalog.json: the 86 valid combinations generated from the repo's build_tools.yml tables. */
 object Catalog {
     const val X9U = "OPPO Find X9 Ultra"
 

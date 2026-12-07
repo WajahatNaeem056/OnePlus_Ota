@@ -14,7 +14,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** iOS Ayarlar uygulamasına yakın renk tonları. Material'ın primary/secondary yerine doğrudan bu isimler kullanılır. */
+/** Colour tones close to the iOS Settings app. These names are used directly instead of Material's primary/secondary. */
 data class IosPalette(
     val bg: Color,
     val card: Color,
@@ -42,7 +42,7 @@ private val Dark = IosPalette(
 
 val LocalIosPalette = staticCompositionLocalOf { Light }
 
-/** dark == null: sistem temasını izler. true/false: kullanıcının uygulama içi Koyu Mod anahtarı geçerli olur. */
+/** dark == null: follows the system theme. true/false: the user's in-app Dark Mode switch applies. */
 @Composable
 fun FlasherTheme(dark: Boolean? = null, content: @Composable () -> Unit) {
     val isDark = dark ?: isSystemInDarkTheme()
@@ -54,9 +54,9 @@ fun FlasherTheme(dark: Boolean? = null, content: @Composable () -> Unit) {
         labelMedium = TextStyle(fontSize = 13.sp, color = pal.ink),
         titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = pal.ink),
     )
-    // Material3'ün varsayılan renk şeması (koyu modda bile) metinleri her zaman koyu renkte varsayar.
-    // Burada şemayı gerçekten iOS paletiyle eşleyip yazı rengini de sabitliyoruz; aksi hâlde Koyu Mod'da
-    // açık renk vermeyen bazı metinler (başlıklar, uyarı metni, günlük) siyah kalır.
+    // Material3's default colour scheme assumes dark text (even in dark mode).
+    // Here we map the scheme to the iOS palette and fix the text colour too; otherwise in Dark Mode
+    // some text without an explicit light colour (titles, alert text, log) stays black.
     val scheme = if (isDark) {
         darkColorScheme(
             background = pal.bg, onBackground = pal.ink, surface = pal.card, onSurface = pal.ink,

@@ -13,16 +13,16 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Cihazdan seçilen/çıkarılan dosyaların çalışma alanındaki "ota-inbox" klasörü.
- *  - OTA.zip / BASE.zip: backend bunları kopyalamadan job klasörüne TAŞIR (ekstra yer gerekmez).
- *  - images/<bölüm>.img: build'e eklenen, ROM'daki imajın yerine geçecek imajlar (ör. odm.img, boot.img).
- * Klasör adı Python tarafındaki INBOX_DIR ile aynı olmalıdır.
+ * The workspace "ota-inbox" folder for files picked from the device or extracted.
+ *  - OTA.zip / BASE.zip: the backend MOVES these into the job folder without copying (no extra space needed).
+ *  - images/<partition>.img: images added to the build that replace the ROM's image (e.g. odm.img, boot.img).
+ * The folder name must match INBOX_DIR on the Python side.
  */
 object LocalInbox {
     const val DIR = "ota-inbox"
     private const val IMAGES = "images"
 
-    /** Builder'ın kendisinin ürettiği imajlar; elle değiştirmek AVB doğrulamasını bozar (Python tarafıyla aynı liste). */
+    /** Images the builder generates itself; replacing them by hand breaks AVB verification (same list as the Python side). */
     val BLOCKED = setOf("vbmeta", "vbmeta_system", "vbmeta_vendor", "super")
 
     data class Staged(val path: String, val name: String, val bytes: Long)
@@ -30,13 +30,13 @@ object LocalInbox {
     fun dir(ctx: Context): File = File(LocalEngine.workspace(ctx), DIR).apply { mkdirs() }
     fun imagesDir(ctx: Context): File = File(dir(ctx), IMAGES).apply { mkdirs() }
 
-    /** Diskte duran OTA/BASE seçimini okur (uygulama yeniden açılsa ya da dosya taşınmış olsa da doğru durumu verir). */
+    /** Reads the OTA/BASE selection from disk (correct even after an app restart or if the file was moved). */
     fun existing(ctx: Context, role: String): Staged? {
         val f = File(dir(ctx), "$role.zip")
         return if (f.isFile && f.length() > 0) Staged(f.path, f.name, f.length()) else null
     }
 
-    /** ROM'daki yerine geçecek imajlar (ad = bölüm adı). */
+    /** Images that replace the ROM's ones (name = partition name). */
     fun images(ctx: Context): List<Staged> =
         imagesDir(ctx).listFiles { f -> f.isFile && f.name.endsWith(".img") && f.length() > 0 }
             ?.sortedBy { it.name }
@@ -94,7 +94,7 @@ object LocalInbox {
         }
     }
 
-    /** Tam OTA / BASE ZIP dosyasını seçer ve kopyalar. */
+    /** Picks and copies the full OTA / BASE ZIP file. */
     suspend fun stage(ctx: Context, uri: Uri, role: String, onProgress: (Float) -> Unit): Staged =
         withContext(Dispatchers.IO) {
             val (name, size) = displayInfo(ctx, uri, "$role.zip")
@@ -106,7 +106,7 @@ object LocalInbox {
             Staged(dest.path, name, dest.length())
         }
 
-    /** Cihazdan bir imaj dosyası seçer. Bölüm adı dosya adından alınır (odm.img → odm). */
+    /** Picks an image file from the device. The partition name comes from the file name (odm.img → odm). */
     suspend fun stageImage(ctx: Context, uri: Uri, onProgress: (Float) -> Unit): Staged =
         withContext(Dispatchers.IO) {
             val (name, size) = displayInfo(ctx, uri, "image.img")

@@ -2,7 +2,7 @@ package com.wajahatnaeem.oneplusupdater.flasher.data
 
 import android.content.Context
 
-/** Build formu. abl: "", "yes" veya "no" (yalnızca X9 Ultra). */
+/** Build form. abl: "", "yes" or "no" (X9 Ultra only). */
 data class Form(
     val device: String = "",
     val kind: String = "",
@@ -10,7 +10,7 @@ data class Form(
     val otaUrl: String = "",
     val baseOtaUrl: String = "",
     val abl: String = "",
-    val imageUrl: String = "",     // imajların alınacağı OTA bağlantısı
+    val imageUrl: String = "",     // OTA link to take the images from
 )
 
 class Prefs(ctx: Context) {

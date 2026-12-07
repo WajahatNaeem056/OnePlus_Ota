@@ -16,12 +16,12 @@ import traceback
 from pathlib import Path
 
 INPROC = '@@inproc'
-INBOX_DIR = 'ota-inbox'      # LocalInbox'ın seçilen OTA dosyalarını koyduğu klasör adı
+INBOX_DIR = 'ota-inbox'      # folder where LocalInbox puts the picked OTA files
 
-# Kullanıcının değiştirmek istediği imajlar: {bölüm adı: dosya yolu}  (--replace-image ad=yol)
+# Images the user wants to replace: {partition name: file path}  (--replace-image name=path)
 _replacements = {}
 _applied = set()
-# Pipeline'ın kendisinin ürettiği/yamaladığı imajlar; elle değiştirmek AVB doğrulamasını bozar.
+# Images the pipeline generates/patches itself; replacing them by hand breaks AVB verification.
 BLOCKED_IMAGES = {'vbmeta', 'vbmeta_system', 'vbmeta_vendor', 'super'}
 FS_PARTITIONS = {'odm', 'system', 'system_ext', 'product', 'vendor', 'vendor_dlkm', 'odm_dlkm', 'system_dlkm',
                  'my_product', 'my_region', 'my_company', 'my_preload', 'my_heytap', 'my_stock', 'my_carrier',
@@ -29,7 +29,7 @@ FS_PARTITIONS = {'odm', 'system', 'system_ext', 'product', 'vendor', 'vendor_dlk
 
 
 def _check_replacement(name, path):
-    """Değiştirilecek imajı doğrular (indirmelere başlamadan önce)."""
+    """Validates a replacement image (before any download starts)."""
     import re
     from flasher_builder.backend import BuildError
     if not re.fullmatch(r'[a-z0-9_]+', name):
@@ -228,7 +228,7 @@ def _patch(native_dir):
                 if not tool(None, name).is_file():
                     raise backend.BuildError(f'Native tool missing from the APK: {name}')
             print('Android backend ready (arm64 otaripper + lpmake).', flush=True)
-            for name, path in sorted(_replacements.items()):     # yanlış dosyayı indirmelerden ÖNCE yakala
+            for name, path in sorted(_replacements.items()):     # catch a wrong file BEFORE downloading
                 kind = _check_replacement(name, path)
                 print(f'Image replacement: {name}.img <- {path.name} ({path.stat().st_size / 1e6:.1f} MB, {kind})', flush=True)
         backend.check_environment = check_environment
@@ -246,7 +246,7 @@ def _patch(native_dir):
         original_build_images = native_pipeline.build_images
 
         def pack_super(worker, assets, directory, size):
-            # Super'e girecek imajlar lpmake'ten hemen önce değiştirilir (kullanıcı seçimi her zaman kazanır).
+            # Images that go into super are replaced right before lpmake (the user's choice always wins).
             directory = Path(directory)
             super_parts = set(native_pipeline.EXTRACT_TO_SUPER) | set(getattr(native_pipeline, 'SUPER_PARTS', ()))
             for name, path in sorted(_replacements.items()):
@@ -260,7 +260,7 @@ def _patch(native_dir):
         def build_images(worker, assets, result, download, dev, kind, region, size, builder, odm=None):
             _applied.clear()
             final = Path(original_build_images(worker, assets, result, download, dev, kind, region, size, builder, odm))
-            # Süper'e girmeyen (boot, init_boot, vendor_boot, abl, modem…) imajlar pakette ayrı dosyadır.
+            # Images outside super (boot, init_boot, vendor_boot, abl, modem…) are separate files in the package.
             for name, path in sorted(_replacements.items()):
                 if name in _applied:
                     continue
@@ -289,7 +289,7 @@ def _patch(native_dir):
         original_source = backend.Worker.source
 
         def source(self, source, dest):
-            """Cihazdan seçilen OTA (ota-inbox içinde) kopyalanmaz, job klasörüne taşınır: ekstra yer gerekmez."""
+            """An OTA picked from the device (in ota-inbox) is moved into the job folder, not copied: no extra space needed."""
             cleaned = backend.clean_source(source)
             if cleaned and not backend.is_url(cleaned):
                 path = Path(cleaned).expanduser().resolve()
@@ -343,7 +343,7 @@ def _as_list(values):
 
 
 def _take_replacements(argv):
-    """argv içindeki tüm '--replace-image ad=yol' çiftlerini ayırır."""
+    """Splits out all '--replace-image name=path' pairs from argv."""
     rest, found, i = [], {}, 0
     while i < len(argv):
         if argv[i] == '--replace-image' and i + 1 < len(argv):
@@ -357,7 +357,7 @@ def _take_replacements(argv):
 
 
 class _Session:
-    """Python yolunu, günlük akışını ve yamaları hazırlar; çıkışta eski hâle getirir."""
+    """Sets up the Python path, log stream and patches; restores them on exit."""
 
     def __init__(self, root, native_dir, sink):
         self.root, self.native_dir, self.sink = str(root), str(native_dir) if native_dir else '', sink
@@ -398,10 +398,10 @@ def run(root, native_dir, argv, sink):
         return 1
 
 
-# ───────────────────────── OTA içindeki imajları listeleme / çıkarma ─────────────────────────
+# ───────────────────────── Listing / extracting images inside the OTA ─────────────────────────
 
 def _list_partitions(source, check=lambda: None):
-    """payload.bin manifestini okuyup [(bölüm, boyut)] döndürür. Bağlantıda yalnızca birkaç yüz KB indirilir."""
+    """Reads the payload.bin manifest and returns [(partition, size)]. Over a link only a few hundred KB are downloaded."""
     import io
     import struct
     import zipfile
@@ -411,7 +411,7 @@ def _list_partitions(source, check=lambda: None):
     from flasher_builder.remote_zip import RangeError, RangeReader
 
     class BufferedRange(RangeReader):
-        """RangeReader yalnızca read() sunar; BufferedReader için readinto() eklenir (az sayıda HTTP isteği için)."""
+        """RangeReader only offers read(); readinto() is added for BufferedReader (for fewer HTTP requests)."""
         def readinto(self, buffer):
             data = self.read(len(buffer))
             buffer[:len(data)] = data
@@ -425,7 +425,7 @@ def _list_partitions(source, check=lambda: None):
             if remote and info.compress_type != zipfile.ZIP_STORED:
                 raise BuildError('This OTA compresses payload.bin inside the ZIP and cannot be scanned remotely.')
             with archive.open(info) as payload:
-                verify_full_payload(payload, info.file_size)       # tam (artımlı olmayan) OTA mı?
+                verify_full_payload(payload, info.file_size)       # is it a full (non-incremental) OTA?
             with archive.open(info) as payload:
                 header = payload.read(24)
                 major, length, signature = struct.unpack('>QQI', header[4:])
@@ -453,7 +453,7 @@ def _source_ok(backend, source):
 
 
 def scan_images(root, native_dir, source, cancel_path, sink):
-    """OTA'daki imajların adlarını ve boyutlarını '@@IMG ad boyut' satırları olarak yazar."""
+    """Writes the names and sizes of the images in the OTA as '@@IMG name size' lines."""
     try:
         with _Session(root, native_dir, sink):
             from flasher_builder import backend
@@ -479,7 +479,7 @@ def scan_images(root, native_dir, source, cancel_path, sink):
 
 
 def extract_images(root, native_dir, source, names, out_dir, cancel_path, sink):
-    """Seçilen imajları OTA'dan (bağlantıda yalnızca o bölümleri indirerek) out_dir/<ad>.img olarak çıkarır."""
+    """Extracts the selected images from the OTA (over a link only those partitions are downloaded) as out_dir/<name>.img."""
     import shutil
     try:
         with _Session(root, native_dir, sink):

@@ -19,16 +19,16 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 
-/** Python tarafı satırları bu nesnenin onLine metoduna gönderir (Chaquopy üzerinden çağrılır). */
+/** The Python side sends lines to this object's onLine method (called through Chaquopy). */
 class LogSink(private val handler: (String) -> Unit) {
     @Suppress("unused")
     fun onLine(line: String) = handler(line)
 }
 
 /**
- * Cihazda build: Flasher_Builder'ın Python backend'i Chaquopy ile uygulama içinde çalışır,
- * otaripper ve lpmake APK'daki arm64 binary'leridir.
- * İki aşama: (0) bloat indirme, (1) OTA indirme + paket oluşturma. Çıktı: tek ZIP.
+ * On-device build: Flasher_Builder's Python backend runs inside the app through Chaquopy,
+ * otaripper and lpmake are the arm64 binaries in the APK.
+ * Two stages: (0) bloat download, (1) OTA download + package build. Output: one ZIP.
  */
 object LocalEngine {
     private const val GB = 1_000_000_000L
@@ -36,12 +36,12 @@ object LocalEngine {
     private val _ui = MutableStateFlow(Ui())
     private val _log = MutableStateFlow<List<String>>(emptyList())
     private val _stepLogs = MutableStateFlow<Map<Int, List<String>>>(emptyMap())
-    /** Build sayfasındaki satırlara göre gruplanmış günlük satırları (adıma dokununca ayrıntı olarak gösterilir). */
+    /** Log lines grouped by the build page rows (shown as details when a step is tapped). */
     val stepLogs: StateFlow<Map<Int, List<String>>> = _stepLogs.asStateFlow()
     val ui: StateFlow<Ui> = _ui.asStateFlow()
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
-    /** OTA taramasının sonucu (null: henüz taranmadı). */
+    /** Result of the OTA scan (null: not scanned yet). */
     data class ImageInfo(val name: String, val size: Long)
     private val _scan = MutableStateFlow<List<ImageInfo>?>(null)
     val scan: StateFlow<List<ImageInfo>?> = _scan.asStateFlow()
@@ -51,7 +51,7 @@ object LocalEngine {
     @Volatile private var cancelRequested = false
     @Volatile private var cancelFlag: File? = null
 
-    // Çalışan aşamanın durumu (handleLine tarafından güncellenir).
+    // State of the running stage (updated by handleLine).
     @Volatile private var stage = 0
     @Volatile private var step = 0
     @Volatile private var stepTitle = ""
@@ -59,12 +59,12 @@ object LocalEngine {
     @Volatile private var lastError: String? = null
     @Volatile private var result: JSONObject? = null
 
-    // Dahili depolama: FUSE katmanı yok (çok GB'lık G/Ç daha hızlı); boş alan harici "emulated" ile aynı havuzdur.
+    // Internal storage: no FUSE layer (multi-GB I/O is faster); free space is the same pool as external "emulated".
     fun workspace(ctx: Context): File = File(ctx.filesDir, "local").apply { mkdirs() }
 
     fun freeBytes(ctx: Context): Long = StatFs(workspace(ctx).path).availableBytes
 
-    /** Çalışma alanının klasör bazında dökümü. */
+    /** Per-folder breakdown of the workspace. */
     data class WorkspaceUsage(val bloat: Long, val builds: Long, val imported: Long, val other: Long) {
         val total get() = bloat + builds + imported + other
     }
@@ -82,7 +82,7 @@ object LocalEngine {
 
     fun workspaceBytes(ctx: Context): Long = workspaceUsage(ctx).total
 
-    /** Çalışma alanındaki HER ŞEYİ siler (bloat önbelleği, biten build'ler, içe aktarılan dosyalar ve artıklar). */
+    /** Deletes EVERYTHING in the workspace (bloat cache, finished builds, imported files and leftovers). */
     fun clearWorkspace(ctx: Context) {
         if (_ui.value.busy) return
         workspace(ctx).listFiles()?.forEach { it.deleteRecursively() }
@@ -92,8 +92,8 @@ object LocalEngine {
 
     fun fail(msg: String) { _ui.value = Ui(Phase.Failed, msg) }
 
-    /** Hata uyarısını kapatır (yalnızca başarısız durumdayken etkili olur; çalışan/bitmiş bir build'i etkilemez). */
-    /** Günlük sekmesini temizler (build'in adım ayrıntılarına dokunmaz). */
+    /** Dismisses the error alert (only in the failed state; doesn't affect a running/finished build). */
+    /** Clears the Log tab (doesn't touch the build's step details). */
     fun clearLog() { _log.value = emptyList() }
 
     fun dismiss() { if (_ui.value.phase == Phase.Failed) _ui.value = Ui() }
@@ -118,7 +118,7 @@ object LocalEngine {
         }
     }
 
-    /** OTA bağlantısındaki imajları listeler (yalnızca manifest indirilir). Sonuç [scan] akışında. */
+    /** Lists the images in the OTA link (only the manifest is downloaded). Result in the [scan] flow. */
     fun scanImages(ctx: Context, source: String) {
         if (_ui.value.busy) return
         val app = ctx.applicationContext
@@ -146,7 +146,7 @@ object LocalEngine {
         }
     }
 
-    /** Seçilen imajları OTA bağlantısından çıkarır (yalnızca o bölümler indirilir) ve images klasörüne koyar. */
+    /** Extracts the selected images from the OTA link (only those partitions are downloaded) into the images folder. */
     fun extractImages(ctx: Context, source: String, names: List<String>, totalBytes: Long) {
         if (_ui.value.busy) return
         val app = ctx.applicationContext
@@ -186,7 +186,7 @@ object LocalEngine {
         _ui.value = Ui(Phase.Running, message)
     }
 
-    /** Araçların varlığını doğrular, repo paketini açar, iptal bayrağını hazırlar. */
+    /** Checks the tools exist, extracts the repo bundle, prepares the cancel flag. */
     private fun prepare(app: Context): Triple<File, String, File> {
         val nativeDir = app.applicationInfo.nativeLibraryDir
         for (name in listOf("libotaripper.so", "liblpmake.so")) {
@@ -235,11 +235,11 @@ object LocalEngine {
         val out = File(ws, "builds")
         val common = listOf("--device", form.device, "--kind", form.kind, "--region", form.region, "--cancel", cancel.path)
 
-        // Aşama 0: bloat dosyalarını indir ve doğrula (önbelleğe alınır, tekrar indirilmez).
+        // Stage 0: download and verify bloat files (cached, not downloaded again).
         stage = 0
         if (!finish(py(app, root, nativeDir, listOf("--download-bloat", "--bloat-dir", bloat.path) + common))) return
 
-        // Aşama 1: OTA'yı indir, partition'ları çıkar, süper imajı ve paketi oluştur.
+        // Stage 1: download the OTA, extract partitions, build the super image and the package.
         stage = 1; step = 1; stepTitle = ""
         _ui.update { it.copy(step = currentRow(), progress = overall(null)) }
         val args = mutableListOf("--bloat-dir", bloat.path, "--output", out.path, "--ota", ota)
@@ -253,7 +253,7 @@ object LocalEngine {
         _ui.value = Ui(Phase.Done, Str.get(R.string.local_done), resultPath = path, step = 5, fromFile = sourceIsFile, isBuild = true)
     }
 
-    /** Aşama çıkış kodunu değerlendirir; devam edilebiliyorsa true döner. */
+    /** Checks a stage's exit code; returns true if it can continue. */
     private fun finish(code: Int): Boolean {
         when {
             code == 0 && !cancelRequested -> return true
@@ -272,7 +272,7 @@ object LocalEngine {
 
     private fun setMessage(msg: String) = _ui.update { it.copy(message = msg) }
 
-    /** Build sayfasındaki 5 satırdan hangisi çalışıyor: 0 bloat, 1 OTA, 2 hazırlık, 3 imaj çıkarma/build, 4 paketleme, 5 bitti. */
+    /** Which of the 5 build page rows is running: 0 bloat, 1 OTA, 2 prepare, 3 image extract/build, 4 packaging, 5 done. */
     private fun currentRow(): Int = if (stage == 0) 0 else step.coerceIn(1, 5)
 
     private fun overall(download: Float?): Float {
@@ -299,7 +299,7 @@ object LocalEngine {
             }
             line.startsWith("@@RESULT ") -> result = runCatching { JSONObject(line.removePrefix("@@RESULT ")) }.getOrNull()
             line.startsWith("@@") -> Unit
-            line.startsWith("Invalid sparse file format at header magic") -> Unit   // lpmake: ham imaj sparse değil, zararsız
+            line.startsWith("Invalid sparse file format at header magic") -> Unit   // lpmake: raw image isn't sparse, harmless
             else -> {
                 if (line.isNotBlank()) {
                     _log.update { (it + line).takeLast(500) }

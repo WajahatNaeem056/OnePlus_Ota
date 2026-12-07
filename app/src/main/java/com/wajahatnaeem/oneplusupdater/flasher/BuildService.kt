@@ -21,7 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Build sürerken süreci canlı tutar ve ilerlemeyi bildirimde gösterir (ekran kapalıyken de çalışır). */
+/** Keeps the process alive during a build and shows progress in a notification (works with the screen off too). */
 class BuildService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var watcher: Job? = null
@@ -58,7 +58,7 @@ class BuildService : Service() {
         return START_NOT_STICKY
     }
 
-    /** Android 15+: dataSync servisi ~6 saat sonra durdurulur. */
+    /** Android 15+: a dataSync service is stopped after ~6 hours. */
     override fun onTimeout(startId: Int, fgsType: Int) {
         stopSelf()
     }

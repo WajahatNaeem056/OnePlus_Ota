@@ -27,25 +27,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val ui: StateFlow<Ui> = LocalEngine.ui
     val log: StateFlow<List<String>> = LocalEngine.log
 
-    // Seçime bağlı türetilmiş durum (form Compose state'i olduğundan arayüz otomatik güncellenir).
+    // State derived from the selection (form is Compose state, so the UI updates automatically).
     val currentDevice: DeviceEntry? get() = catalog.firstOrNull { it.name == form.device }
     val currentType: KindEntry? get() = currentDevice?.types?.firstOrNull { it.kind == form.kind }
     val needsBase: Boolean get() = currentType?.regions?.firstOrNull { it.region == form.region }?.needsBase == true
     val needsAbl: Boolean get() = form.device == Catalog.X9U
 
-    // Cihazdan seçilen OTA/BASE dosyaları.
+    // OTA/BASE files picked from the device.
     var otaFile by mutableStateOf<LocalInbox.Staged?>(null); private set
     var baseFile by mutableStateOf<LocalInbox.Staged?>(null); private set
-    // ROM'daki yerine geçecek imajlar + OTA tarama/seçim durumu.
+    // Replacement images for the ROM + OTA scan/selection state.
     var images by mutableStateOf<List<LocalInbox.Staged>>(emptyList()); private set
     val scan: StateFlow<List<LocalEngine.ImageInfo>?> = LocalEngine.scan
     var selected by mutableStateOf<Set<String>>(emptySet()); private set
-    var changeImage by mutableStateOf(false)      // "İmaj değiştir" anahtarı; kapalıyken seçili imajlar pakete eklenmez
+    var changeImage by mutableStateOf(false)      // "Replace images" switch; when off, selected images are not added to the package
     var stageProgress by mutableStateOf<Float?>(null); private set     // null: kopyalama yok
     var stageError by mutableStateOf<String?>(null); private set
     private var stageJob: Job? = null
 
-    /** Kullanıcı elle bir cihaz seçtiyse otomatik algılama onun seçimini ezmez. */
+    /** If the user picked a device by hand, auto-detection doesn't override it. */
     private var deviceTouched = false
 
     init {
@@ -55,14 +55,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (currentType?.regions?.any { it.region == form.region } != true) {
             selectDevice(catalog.firstOrNull { it.name == form.device }?.name ?: catalog.first().name, byUser = false)
         }
-        // İlk açılışta (kayıtlı cihaz yokken) telefonun modelini algılayıp seç.
+        // On first launch (no saved device), detect the phone model and select it.
         if (firstLaunch) viewModelScope.launch {
             val info = withContext(Dispatchers.IO) { DeviceDetector.detect(catalog) }
             info.matched?.let { if (!deviceTouched) selectDevice(it.name, byUser = false) }
         }
     }
 
-    /** "Cihazımı algıla" düğmesi: sonucu çağırana döndürür, eşleşme varsa cihazı seçer. */
+    /** "Detect my device" button: returns the result to the caller and selects the device on a match. */
     fun detectDevice(onResult: (DeviceDetector.Info) -> Unit) {
         viewModelScope.launch {
             val info = withContext(Dispatchers.IO) { DeviceDetector.detect(catalog) }
@@ -100,7 +100,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearStageError() { stageError = null }
 
-    /** Çalışma alanını temizler ve ekrandaki seçili dosya/imaj listelerini de diskle eşitler. */
+    /** Clears the workspace and syncs the on-screen selected file/image lists with the disk. */
     fun clearWorkspace() {
         LocalEngine.clearWorkspace(getApplication())
         refreshStaged()
@@ -148,7 +148,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (LocalEngine.ui.value.busy) app.startForegroundService(Intent(app, BuildService::class.java))
     }
 
-    /** OTA bağlantısındaki imajları tarar. */
+    /** Scans the images in the OTA link. */
     fun scanImages() {
         val url = form.imageUrl.trim()
         if (!url.startsWith("http")) { LocalEngine.fail(Str.get(R.string.err_img_link)); return }
@@ -162,7 +162,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleImage(name: String) { selected = if (name in selected) selected - name else selected + name }
 
-    /** Taramadan seçilen imajları bağlantıdan çıkarır. */
+    /** Extracts the images chosen from the scan out of the link. */
     fun extractSelected() {
         val chosen = scan.value?.filter { it.name in selected }.orEmpty()
         if (chosen.isEmpty()) return
@@ -172,7 +172,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (LocalEngine.ui.value.busy) app.startForegroundService(Intent(app, BuildService::class.java))
     }
 
-    /** Cihazdan imaj dosyası seçer (bölüm adı dosya adından: odm.img → odm). */
+    /** Picks an image file from the device (partition name from the file name: odm.img → odm). */
     fun pickImage(uri: Uri) {
         stageJob?.cancel()
         stageError = null

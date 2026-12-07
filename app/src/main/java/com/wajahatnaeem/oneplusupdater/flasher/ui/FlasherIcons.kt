@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 import com.wajahatnaeem.oneplusupdater.ui.AppIcons
 
-/** Flasher Builder'ın kullandığı ikonlar; material-icons-extended bağımlılığı eklememek için path verisinden çizilir. */
+/** Icons used by Flasher Builder; drawn from path data to avoid adding the material-icons-extended dependency. */
 object FlasherIcons {
     private fun icon(name: String, path: String): ImageVector =
         ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
