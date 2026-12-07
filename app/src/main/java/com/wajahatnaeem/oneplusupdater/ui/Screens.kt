@@ -671,7 +671,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                                 Chip(fmt(r.pkg.sizeBytes))
                                 Chip(when (r.pkg.source) {
                                     SourceType.OXYGEN_UPDATER -> "Backup"
-                                    SourceType.OPLUS_EARLY -> "Official · Early Access" // v5 taste channel: may be staged, not yet for everyone
+                                    SourceType.OPLUS_EARLY -> "Official · Early Access" // v6 taste channel: may be staged, not yet for everyone
                                     else -> "Official"
                                 })
                                 r.pkg.securityPatch?.let { Chip("Patch $it") }
