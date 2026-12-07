@@ -726,7 +726,7 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
     Surface(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Android version", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("Update version", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             // The menu is anchored here so it opens under the value on the right.
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
