@@ -8,4 +8,4 @@ local.properties
 *.keystore
 app/src/main/jniLibs/
 app/src/main/assets/licenses/
-app/src/main/assets/repo.zip
+app/src/main/assets/repo.tar.xz

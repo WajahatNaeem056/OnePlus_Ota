@@ -5,9 +5,10 @@ import com.wajahatnaeem.oneplusupdater.flasher.Str
 import android.content.Context
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipInputStream
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.tukaani.xz.XZInputStream
 
-/** APK içindeki repo.zip'i (Flasher_Builder'ın build için gereken kısmı) uygulama deposuna açar. */
+/** APK içindeki repo.tar.xz'i (Flasher_Builder'ın build için gereken kısmı) uygulama deposuna açar. */
 object RepoBundle {
     @Synchronized
     fun ensure(ctx: Context): File {
@@ -22,7 +23,7 @@ object RepoBundle {
         try {
             val root = dest.apply { mkdirs() }.canonicalFile
             val buf = ByteArray(1 shl 16)
-            ZipInputStream(ctx.assets.open("repo.zip").buffered()).use { zin ->
+            TarArchiveInputStream(XZInputStream(ctx.assets.open("repo.tar.xz").buffered())).use { zin ->
                 var e = zin.nextEntry
                 while (e != null) {
                     val out = File(root, e.name).canonicalFile

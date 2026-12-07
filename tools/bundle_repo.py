@@ -9,10 +9,11 @@ Kullanım:
 x86 Linux/Windows araçları (lpmake/, otaripper/) ve masaüstü arayüzü dahil edilmez; cihazda arm64 sürümleri kullanılır.
 """
 import argparse
+import io
 import subprocess
 import sys
+import tarfile
 import tempfile
-import zipfile
 from pathlib import Path
 
 INCLUDE_DIRS = ['flasher_builder', 'scripts', 'build_scripts', 'build_tools_assets', 'flasher_scripts',
@@ -20,7 +21,7 @@ INCLUDE_DIRS = ['flasher_builder', 'scripts', 'build_scripts', 'build_tools_asse
 INCLUDE_FILES = ['.github/workflows/build_tools.yml', 'THIRD-PARTY-NOTICES.md', 'LICENSE', 'LICENSE.md']
 EXCLUDE_NAMES = {'gui.py', 'updates.py', '__pycache__', '.git', '.DS_Store'}
 # normalize_assets() otaripper/ ve lpmake/ klasörlerini kopyalar; klasörler kalır, x86 binary'leri çıkarılır.
-HOST_BINARIES = {'otaripper', 'otaripper.exe', 'lpmake', 'lpmake.exe'}
+HOST_BINARIES = {'otaripper', 'otaripper.exe', 'lpmake', 'lpmake.exe', 'cygwin1.dll'}
 
 
 def git(*args, cwd=None):
@@ -31,7 +32,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--repo', default='https://github.com/koaaN/Flasher_Builder.git')
     parser.add_argument('--ref', default='main')
-    parser.add_argument('--out', default=str(Path(__file__).resolve().parent.parent / 'app/src/main/assets/repo.zip'))
+    parser.add_argument('--out', default=str(Path(__file__).resolve().parent.parent / 'app/src/main/assets/repo.tar.xz'))
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -48,10 +49,11 @@ def main():
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         count = 0
-        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        # Solid tar.xz: the same update-binary sits in many device folders; xz stores it once (~34 MB zip -> ~7.5 MB).
+        with tarfile.open(out, 'w:xz', preset=9) as z:
             def add(path):
                 nonlocal count
-                z.write(path, path.relative_to(root).as_posix())
+                z.add(path, path.relative_to(root).as_posix(), recursive=False)
                 count += 1
             for name in INCLUDE_DIRS:
                 base = root / name
@@ -68,7 +70,10 @@ def main():
                     add(root / name)
             if not (root / '.github/workflows/build_tools.yml').is_file():
                 sys.exit('build_tools.yml bulunamadı: Catalog bu dosyayı okur.')
-            z.writestr('REPO_VERSION', version + '\n')
+            data = (version + '\n').encode()
+            info = tarfile.TarInfo('REPO_VERSION')
+            info.size = len(data)
+            z.addfile(info, io.BytesIO(data))
     print(f'{out}: {count} dosya, {out.stat().st_size / 1e6:.1f} MB, sürüm {version[:12]}')
 
 
