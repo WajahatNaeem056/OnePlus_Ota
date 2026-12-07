@@ -10,6 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.wajahatnaeem.oneplusupdater"
+        applicationIdSuffix = ".v5test" // test build: installs next to the main app
         minSdk = 29
         targetSdk = 37
         versionCode = 3

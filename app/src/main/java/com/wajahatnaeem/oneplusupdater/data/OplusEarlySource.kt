@@ -11,13 +11,13 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * Early Access: asks the OnePlus server (v6) on the "taste" channel for the device's model.
+ * Early Access: asks the OnePlus server (v5) on the "taste" channel for the device's model.
  * The newest OS generation is usually only served there, and only to a request that names a real current build
  * (with that build's patch level). So the phone's own build and the newest real builds from Daniel's catalog are
  * asked one by one, and the newest full package wins. Works for any model/region, nothing device specific.
  */
 class OplusEarlySource(
-    private val v6: OplusV6Client,
+    private val v5: OplusV5Client,
     private val parser: OplusClient,
     private val daniel: DanielCatalog,
 ) : OtaSource {
@@ -29,7 +29,7 @@ class OplusEarlySource(
     private class Ask(val label: String, val otaVersion: String, val patch: String)
 
     override suspend fun fetch(dev: DeviceInfo, fullOnly: Boolean): SourceOutcome = withContext(Dispatchers.IO) {
-        if (OplusV6Client.regionOf(dev.regionId) == null) {
+        if (OplusV5Client.regionOf(dev.regionId) == null) {
             return@withContext SourceOutcome.Error("Early Access: region ${dev.regionId} not supported")
         }
         val model = RegionGuard.baseModel(dev.model)
@@ -45,7 +45,7 @@ class OplusEarlySource(
                 async(Dispatchers.IO) {
                     gate.withPermit {
                         try {
-                            val json = v6.query(dev, ask.otaVersion, model, "taste", ask.patch)
+                            val json = v5.query(dev, ask.otaVersion, model, "taste", ask.patch)
                             Probe(json, parser.parse(json, type), null)
                         } catch (e: Exception) {
                             Probe(null, null, e.message ?: e.javaClass.simpleName)
