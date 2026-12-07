@@ -12,8 +12,8 @@ android {
         applicationId = "com.wajahatnaeem.oneplusupdater"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.5.0"
+        versionCode = 3
+        versionName = "1.6.0"
     }
 
     // Release signing comes from the environment (CI secrets). Without it the release build stays unsigned.
