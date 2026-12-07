@@ -322,20 +322,21 @@ fun SettingsTab(vm: OtaViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             AppLogo(48.dp)
                             Column(Modifier.weight(1f)) {
+                                val err = vm.updateCheckMsg?.takeIf { !vm.updateCheckOk }
                                 Text("OnePlus Updater", fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("Version ${com.wajahatnaeem.oneplusupdater.BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                            }
-                            when {
-                                vm.appNewerVersion != null -> StatusChip("v${vm.appNewerVersion} available", ok = false)
-                                vm.updateCheckOk -> StatusChip("Up to date", ok = true)
+                                Text(err ?: lastCheckedText(vm.appLastChecked), fontSize = 13.sp, lineHeight = 17.sp,
+                                    maxLines = if (err != null) 2 else 1, overflow = TextOverflow.Ellipsis,
+                                    color = if (err != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            val err = vm.updateCheckMsg?.takeIf { !vm.updateCheckOk }
-                            Text(err ?: lastCheckedText(vm.appLastChecked), fontSize = 13.sp, lineHeight = 17.sp,
-                                maxLines = if (err != null) 2 else 1, overflow = TextOverflow.Ellipsis,
-                                color = if (err != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f))
+                            Box(Modifier.weight(1f)) {
+                                when {
+                                    vm.appNewerVersion != null -> StatusChip("v${vm.appNewerVersion} available", ok = false)
+                                    vm.updateCheckOk -> StatusChip("Up to date", ok = true)
+                                }
+                            }
                             FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.height(36.dp),
                                 contentPadding = PaddingValues(horizontal = 14.dp)) {
                                 if (vm.checkingApp) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
