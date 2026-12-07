@@ -353,9 +353,9 @@ fun SettingsTab(vm: OtaViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsHeader("Links")
                 SettingsCard {
-                    LinkRow(AppIcons.GitHub, "Source code", "GitHub · OnePlus_Updater", false) { vm.openSource() }
-                    LinkRow(AppIcons.PersonOutline, "Developer", "WajahatNaeem056", true) { vm.openDeveloper() }
-                    LinkRow(AppIcons.SendOutline, "Telegram", "@JerryTweaks", true) { vm.openTelegram() }
+                    LinkRow(AppIcons.PersonOutline, "Developer", "WajahatNaeem056", false) { vm.openDeveloper() }
+                    LinkRow(AppIcons.GitHub, "Source code", "GitHub · OnePlus_Updater", true) { vm.openSource() }
+                    LinkRow(AppIcons.Telegram, "Telegram", "@JerryTweaks", true) { vm.openTelegram() }
                 }
             }
         }
