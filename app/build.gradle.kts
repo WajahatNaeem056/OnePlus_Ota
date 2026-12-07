@@ -1,7 +1,9 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.protobuf")
+    id("com.chaquo.python")
 }
 
 android {
@@ -14,6 +16,14 @@ android {
         targetSdk = 37
         versionCode = 3
         versionName = "1.6.0"
+        ndk { abiFilters += "arm64-v8a" }   // Flasher Builder's native tools are arm64 only
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true       // Flasher Builder runs otaripper / lpmake from nativeLibraryDir, so lib*.so must be extracted
+            keepDebugSymbols += "**/*.so"   // prebuilt, already stripped binaries
+        }
     }
 
     // Release signing comes from the environment (CI secrets). Without it the release build stays unsigned.
@@ -53,6 +63,13 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+// Flasher Builder's Python backend runs inside the app. buildPython must be 3.12 (same as the bundled version).
+chaquopy {
+    defaultConfig {
+        version = "3.12"
     }
 }
 

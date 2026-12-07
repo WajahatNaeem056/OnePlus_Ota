@@ -11,6 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Chaquopy needs the same Python (3.12) on the build machine.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch arm64 tools for Flasher Builder (SHA-256 checked)
+        run: bash tools/fetch_arm64_tools.sh
+
+      - name: Bundle Flasher_Builder source (on-device builds)
+        run: python tools/bundle_repo.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,7 +30,7 @@ jobs:
       # Installs Gradle itself, so no gradlew / wrapper files are needed in the repo.
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.8.2"
+          gradle-version: "8.13"
 
       - name: Validate device list
         run: python3 tools/validate_catalog.py

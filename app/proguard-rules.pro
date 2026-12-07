@@ -31,3 +31,7 @@
 
 # androidx.startup creates its initializers by name (WorkManager starts this way).
 -keep class * extends androidx.startup.Initializer { <init>(); }
+
+# Flasher Builder: the Python backend calls LogSink.onLine() by name through Chaquopy.
+-keep class com.chaquo.python.** { *; }
+-keep class com.wajahatnaeem.oneplusupdater.flasher.data.LogSink { *; }

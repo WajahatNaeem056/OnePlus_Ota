@@ -9,6 +9,12 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wajahatnaeem.oneplusupdater.flasher.data.MainViewModel as FlasherViewModel
+import com.wajahatnaeem.oneplusupdater.flasher.ui.FlasherIcons
+import com.wajahatnaeem.oneplusupdater.flasher.ui.FlasherOverlays
+import com.wajahatnaeem.oneplusupdater.flasher.ui.FlasherPage
+import com.wajahatnaeem.oneplusupdater.flasher.ui.rememberFlasherNav
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
@@ -153,7 +159,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Root(vm: OtaViewModel) {
+    // Pages: 0 My phone, 1 Devices, 2 Extract, 3 Flasher Builder (Build), 4 Flasher Builder (Log), 5 Settings.
+    // Build and Log share one bar item, so swiping goes Extract <-> Build <-> Log <-> Settings.
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val flasherVm: FlasherViewModel = viewModel()
+    val flasherNav = rememberFlasherNav()
+    val flasherDark: Boolean? = when (vm.themeMode) { 1 -> false; 2, 3 -> true; else -> null }
     // The bar floats over the content (no hard clip line); lists keep bottom padding so the last item scrolls above it.
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.statusBarsPadding().fillMaxSize().pointerInput(Unit) {
@@ -172,14 +183,14 @@ private fun Root(vm: OtaViewModel) {
                     val c = event.changes.firstOrNull { it.id == down.id } ?: break
                     if (!c.pressed) {
                         val v = tracker.calculateVelocity().x
-                        if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f && abs(v) > flingV) tab = (tab + if (dx < 0) 1 else -1).coerceIn(0, 3)
+                        if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f && abs(v) > flingV) tab = (tab + if (dx < 0) 1 else -1).coerceIn(0, 5)
                         break
                     }
                     tracker.addPosition(c.uptimeMillis, c.position)
                     dx += c.position.x - c.previousPosition.x
                     dy += c.position.y - c.previousPosition.y
                     if (abs(dx) > trigger && abs(dx) > abs(dy) * 1.5f) {
-                        tab = (tab + if (dx < 0) 1 else -1).coerceIn(0, 3)
+                        tab = (tab + if (dx < 0) 1 else -1).coerceIn(0, 5)
                         break
                     }
                 }
@@ -199,11 +210,16 @@ private fun Root(vm: OtaViewModel) {
                     0 -> UpdateTab(vm)
                     1 -> OtherTab(vm)
                     2 -> ExtractTab()
+                    3, 4 -> FlasherPage(flasherVm, flasherNav, page - 3, { tab = 3 + it }, flasherDark)
                     else -> SettingsTab(vm)
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter)) { FloatingBar(tab) { tab = it } }
+        Box(Modifier.align(Alignment.BottomCenter)) {
+            FloatingBar(if (tab <= 2) tab else if (tab <= 4) 3 else 4) { tab = when (it) { 3 -> if (tab == 4) 4 else 3; 4 -> 5; else -> it } }
+        }
+        // Full-screen Flasher Builder pages sit above the bar, like in the original app.
+        FlasherOverlays(flasherVm, flasherNav, visible = tab == 3 || tab == 4, dark = flasherDark)
     }
     vm.appUpdate?.let { u ->
         val downloading = vm.updateProgress >= 0
@@ -234,7 +250,8 @@ private fun FloatingBar(selected: Int, onSelect: (Int) -> Unit) {
                 BarItem(0, selected, AppIcons.MyPhone, "My phone", onSelect)
                 BarItem(1, selected, AppIcons.Devices, "Devices", onSelect)
                 BarItem(2, selected, AppIcons.Extract, "Extract", onSelect)
-                BarItem(3, selected, AppIcons.Settings, "Settings", onSelect)
+                BarItem(3, selected, FlasherIcons.Build, "Flasher", onSelect)
+                BarItem(4, selected, AppIcons.Settings, "Settings", onSelect)
             }
         }
     }
@@ -263,7 +280,7 @@ private fun BarItem(index: Int, selected: Int, icon: ImageVector, label: String,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(20.dp))
-        // Four tabs would not fit with all labels, so only the selected one shows its name.
+        // Five tabs would not fit with all labels, so only the selected one shows its name.
         AnimatedVisibility(
             visible = on,
             enter = expandHorizontally(tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(240, delayMillis = 60)),
