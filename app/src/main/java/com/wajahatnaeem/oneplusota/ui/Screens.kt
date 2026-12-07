@@ -8,7 +8,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -313,21 +319,22 @@ fun SettingsTab(vm: OtaViewModel) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("About", style = MaterialTheme.typography.titleLarge, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
                 Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AppLogo(34.dp)
                             Column(Modifier.weight(1f)) {
-                                Text("OnePlus OTA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                                Text("OnePlus OTA", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                                 Text("Version ${com.wajahatnaeem.oneplusota.BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             vm.updateCheckMsg?.let { msg ->
                                 val tone = if (vm.updateCheckOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                                Row(Modifier.widthIn(max = 170.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    if (vm.updateCheckOk) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = tone)
-                                    Text(msg, fontSize = 13.sp, color = tone)
+                                Row(Modifier.widthIn(max = 170.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    if (vm.updateCheckOk) Icon(AppIcons.CheckCircle, null, Modifier.size(16.dp), tint = tone)
+                                    Text(msg, fontSize = 12.sp, color = tone)
                                 }
                             }
                         }
-                        FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.fillMaxWidth().height(40.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+                        FilledTonalButton(onClick = { vm.checkAppUpdate() }, enabled = !vm.checkingApp, modifier = Modifier.fillMaxWidth().height(38.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
                             Icon(AppIcons.Refresh, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
                             Text(if (vm.checkingApp) "Checking…" else "Check for updates", fontSize = 13.sp, maxLines = 1)
                         }
@@ -347,6 +354,23 @@ fun SettingsTab(vm: OtaViewModel) {
                 }
             }
         }
+    }
+}
+
+/** The launcher icon (blue gradient, progress ring, download arrow) drawn small for the About card. */
+@Composable
+private fun AppLogo(size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size).clip(RoundedCornerShape(size * 0.25f))) {
+        val w = this.size.width
+        val k = w / 72f
+        drawRect(Brush.linearGradient(listOf(Color(0xFF1565C0), Color(0xFF00B8D4)), start = Offset.Zero, end = Offset(w, w)))
+        drawArc(Color.White, startAngle = -70f, sweepAngle = 320f, useCenter = false,
+            topLeft = Offset(12f * k, 12f * k), size = Size(48f * k, 48f * k), style = Stroke(width = 6f * k, cap = StrokeCap.Round))
+        val arrow = Path().apply {
+            moveTo(33f * k, 20f * k); lineTo(39f * k, 20f * k); lineTo(39f * k, 36f * k); lineTo(46f * k, 36f * k)
+            lineTo(36f * k, 47f * k); lineTo(26f * k, 36f * k); lineTo(33f * k, 36f * k); close()
+        }
+        drawPath(arrow, Color.White)
     }
 }
 
