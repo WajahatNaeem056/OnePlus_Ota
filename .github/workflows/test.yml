@@ -1,0 +1,84 @@
+name: Test release APK
+
+# Manual: Actions tab > Test release APK > Run workflow.
+# Builds the exact same signed + minified (R8) APK as release.yml,
+# but publishes NOTHING: no tag, no GitHub Release. Only a testing zip in Artifacts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Chaquopy needs the same Python (3.12) on the build machine.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch arm64 tools for Flasher Builder (SHA-256 checked)
+        run: bash tools/fetch_arm64_tools.sh
+
+      - name: Bundle Flasher_Builder source (on-device builds)
+        run: python tools/bundle_repo.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Validate device list
+        run: python3 tools/validate_catalog.py
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 secret is missing. Add the 4 signing secrets first."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
+
+      - name: Name the APK and show its size
+        run: |
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          SHORT=$(git rev-parse --short HEAD)
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk "dist/OnePlusUpdater-v${VERSION}-test-${SHORT}.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SHORT=$SHORT" >> "$GITHUB_ENV"
+          ls -l dist
+          {
+            echo "### Test APK (not released)"
+            echo
+            echo "| File | Size | Bytes |"
+            echo "|---|---|---|"
+            for f in dist/*.apk; do
+              echo "| $(basename "$f") | $(du -h "$f" | cut -f1) | $(stat -c%s "$f") |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload testing zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: OnePlusUpdater-v${{ env.VERSION }}-test-${{ env.SHORT }}
+          path: dist/*.apk
+          retention-days: 7
