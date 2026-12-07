@@ -68,6 +68,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -246,7 +249,7 @@ private fun Root(vm: OtaViewModel) {
 private fun FloatingBar(selected: Int, onSelect: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
         Surface(Modifier.fillMaxWidth(0.9f), shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp, shadowElevation = 6.dp) {
-            Row(Modifier.fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 BarItem(0, selected, AppIcons.MyPhone, "My phone", onSelect)
                 BarItem(1, selected, AppIcons.Devices, "Devices", onSelect)
                 BarItem(2, selected, AppIcons.Extract, "Extract", onSelect)
@@ -258,8 +261,10 @@ private fun FloatingBar(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun BarItem(index: Int, selected: Int, icon: ImageVector, label: String, onSelect: (Int) -> Unit) {
+private fun RowScope.BarItem(index: Int, selected: Int, icon: ImageVector, label: String, onSelect: (Int) -> Unit) {
     val on = index == selected
+    // All five items share the bar width (selected one gets more), so none is pushed off the edge.
+    val w by animateFloatAsState(if (on) 2.4f else 1f, tween(280, easing = FastOutSlowInEasing), label = "w")
     val bg by animateColorAsState(
         if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
         tween(280, easing = FastOutSlowInEasing), label = "bg",
@@ -272,12 +277,13 @@ private fun BarItem(index: Int, selected: Int, icon: ImageVector, label: String,
     val noRipple = remember { MutableInteractionSource() }
     Row(
         Modifier
+            .weight(w)
             .clip(RoundedCornerShape(24.dp))
             .background(bg)
             .clickable(interactionSource = noRipple, indication = null) { onSelect(index) }
-            .padding(horizontal = if (on) 20.dp else 16.dp, vertical = 11.dp)
-            .animateContentSize(spring(dampingRatio = 0.85f, stiffness = 380f)),
+            .padding(horizontal = 8.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
         Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(20.dp))
         // Five tabs would not fit with all labels, so only the selected one shows its name.
@@ -286,7 +292,7 @@ private fun BarItem(index: Int, selected: Int, icon: ImageVector, label: String,
             enter = expandHorizontally(tween(280, easing = FastOutSlowInEasing)) + fadeIn(tween(240, delayMillis = 60)),
             exit = shrinkHorizontally(tween(220, easing = FastOutSlowInEasing)) + fadeOut(tween(120)),
         ) {
-            Text(label, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
+            Text(label, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
