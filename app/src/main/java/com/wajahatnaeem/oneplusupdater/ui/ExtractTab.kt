@@ -124,7 +124,7 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
                     OutlinedTextField(
                         value = evm.url, onValueChange = { evm.url = it },
                         label = { Text("Full OTA zip link") }, singleLine = true,
-                        shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth(),
                         trailingIcon = {
                             if (evm.url.isNotEmpty()) {
                                 TextButton(onClick = { evm.url = "" }) { Text("Clear") }
@@ -281,7 +281,7 @@ private fun RowScope.SourceOption(name: String, selected: Boolean, onClick: () -
     Box(
         Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
             .background(if (selected) cs.secondaryContainer else Color.Transparent)
-            .clickable(onClick = onClick).padding(vertical = 12.dp),
+            .clickable(onClick = onClick).padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(name, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
