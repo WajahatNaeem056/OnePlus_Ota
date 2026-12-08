@@ -718,7 +718,7 @@ private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCance
                                 )
                             }
                         }
-                        Text("%${(fraction * 100).toInt()}", color = pal.ink, fontSize = 52.sp, fontWeight = FontWeight.SemiBold)
+                        Text("${(fraction * 100).toInt()}%", color = pal.ink, fontSize = 52.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Text("$deviceLabel, $regionLabel", Modifier.fillMaxWidth(), color = pal.mute, fontSize = 13.sp, textAlign = TextAlign.Center)
@@ -777,7 +777,7 @@ private fun CopyProgressCard(progress: Float, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.staging_title), Modifier.weight(1f), color = pal.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                if (progress > 0f) Text("%${(progress * 100).toInt()}", color = pal.mute, fontSize = 14.sp)
+                if (progress > 0f) Text("${(progress * 100).toInt()}%", color = pal.mute, fontSize = 14.sp)
             }
             // If the file size is unknown, an indeterminate bar is shown.
             if (progress > 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = pal.blue, trackColor = pal.fill)
@@ -832,12 +832,20 @@ private fun SideTaskBanner(ui: Ui, onCancel: () -> Unit) {
     if (!ui.busy && ui.phase != Phase.Idle) return
     // "Cancelled" is not a success: don't show it with a green tick.
     if (!ui.busy && ui.message == stringResource(R.string.cancelled)) return
-    IosCard(Modifier.padding(bottom = 12.dp)) {
+    val cs = MaterialTheme.colorScheme
+    M3Card(Modifier.padding(bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (ui.busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = pal.blue)
+            if (ui.busy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             else Icon(FlasherIcons.Check, null, tint = pal.green, modifier = Modifier.size(18.dp))
-            Text(ui.message, Modifier.weight(1f), color = pal.ink, fontSize = 14.sp)
-            if (ui.busy) TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = pal.red) }
+            Text(ui.message, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+            if (ui.busy) TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = cs.error) }
+        }
+        val barValue = ui.progress
+        if (ui.busy && barValue != null) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LinearProgressIndicator(progress = { barValue }, modifier = Modifier.weight(1f))
+                Text("${(barValue * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            }
         }
     }
 }

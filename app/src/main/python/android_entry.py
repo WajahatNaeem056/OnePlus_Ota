@@ -442,7 +442,17 @@ def _list_partitions(source, check=lambda: None):
         name = info_fields.get(1)
         size = dict(fields(info_fields.get(7, b''))).get(1, 0)
         if isinstance(name, bytes) and name:
-            parts.append((name.decode('ascii', 'replace'), int(size)))
+            # Bytes that will really be downloaded over a link: sum of data_length (field 3) of the operations (field 8).
+            download = 0
+            try:
+                for sub_field, operation in fields(partition):
+                    if sub_field == 8 and isinstance(operation, bytes):
+                        length = dict(fields(operation)).get(3, 0)
+                        if isinstance(length, int):
+                            download += length
+            except ValueError:
+                download = 0
+            parts.append((name.decode('ascii', 'replace'), int(size), int(download)))
     return sorted(parts)
 
 
@@ -453,7 +463,7 @@ def _source_ok(backend, source):
 
 
 def scan_images(root, native_dir, source, cancel_path, sink):
-    """Writes the names and sizes of the images in the OTA as '@@IMG name size' lines."""
+    """Writes the names and sizes of the images in the OTA as '@@IMG name size download' lines."""
     try:
         with _Session(root, native_dir, sink):
             from flasher_builder import backend
@@ -463,8 +473,8 @@ def scan_images(root, native_dir, source, cancel_path, sink):
                 worker = backend.Worker(str(cancel_path) if cancel_path else None)
                 print('Scanning the OTA — only its manifest is downloaded.', flush=True)
                 parts = _list_partitions(source, worker.check)
-                for name, size in parts:
-                    print(f'@@IMG {name} {size}', flush=True)
+                for name, size, download in parts:
+                    print(f'@@IMG {name} {size} {download}', flush=True)
                 print(f'{len(parts)} images found.', flush=True)
                 return 0
             except backend.Cancelled as exc:
