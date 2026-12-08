@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "com.wajahatnaeem.oneplusupdater"
+    namespace = "com.oneplus13rgroup.oneplusupdater"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.wajahatnaeem.oneplusupdater"
+        applicationId = "com.oneplus13rgroup.oneplusupdater"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.6.0"
+        versionCode = 4
+        versionName = "2.0.0"
         ndk { abiFilters += "arm64-v8a" }   // Flasher Builder's native tools are arm64 only
     }
 
