@@ -81,9 +81,14 @@ fun rememberFlasherNav(): FlasherNav = remember { FlasherNav() }
 /** Page: 0 = Build, 1 = Log. The title and the Build | Log switch are the same on both. */
 @Composable
 fun FlasherPage(vm: MainViewModel, nav: FlasherNav, page: Int, onPage: (Int) -> Unit, dark: Boolean?) {
+    // Build/Log pages use the app's own Material 3 colours (AMOLED/Dark/Light/dynamic); only the title and
+    // the pill switches keep the original Flasher look (they read LocalIosPalette directly).
+    val appScheme = MaterialTheme.colorScheme
+    val appType = MaterialTheme.typography
     FlasherTheme(dark = dark) {
-        val pal = LocalIosPalette.current
-        Box(Modifier.fillMaxSize().background(pal.bg)) {
+      MaterialTheme(colorScheme = appScheme, typography = appType) {
+       CompositionLocalProvider(LocalContentColor provides appScheme.onSurface) {
+        Box(Modifier.fillMaxSize().background(appScheme.surface)) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -103,6 +108,8 @@ fun FlasherPage(vm: MainViewModel, nav: FlasherNav, page: Int, onPage: (Int) -> 
                 ) else LogTabContent(vm)
             }
         }
+       }
+      }
     }
 }
 
@@ -169,7 +176,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
 
 @Composable
 private fun LargeTitle(text: String) {
-    Text(text, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 14.dp), color = LocalIosPalette.current.ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+    Text(text, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 14.dp), color = MaterialTheme.colorScheme.onSurface, fontSize = 34.sp, fontWeight = FontWeight.Bold)
 }
 
 @Composable
@@ -284,6 +291,62 @@ private fun PillButton(
     }
 }
 
+// ───────────────────────── Material 3 parts (Build / Log pages) ─────────────────────────
+
+@Composable
+private fun M3Header(text: String) {
+    Text(text, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
+private fun M3Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun M3Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .4f))
+
+@Composable
+private fun M3Row(
+    title: String,
+    supporting: String? = null,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: (() -> Unit)? = null,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    chevron: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val cs = MaterialTheme.colorScheme
+    var m = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+    if (onClick != null) m = m.clickable(onClick = onClick)
+    Row(m.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        icon?.let { Icon(it, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(24.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            supporting?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant) }
+        }
+        trailing?.invoke()
+        if (chevron) Icon(FlasherIcons.ChevronRight, null, tint = cs.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun M3LinkField(label: String, value: String, onValue: (String) -> Unit) {
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+    OutlinedTextField(
+        value = value, onValueChange = onValue, singleLine = true,
+        label = { Text(label) }, placeholder = { Text("https://") },
+        leadingIcon = { Icon(FlasherIcons.Link, null) },
+        trailingIcon = {
+            IconButton(onClick = { clip.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let(onValue) }) { Icon(FlasherIcons.Paste, "Paste") }
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 private fun sizeLabel(bytes: Long): String =
     if (bytes >= 1_000_000_000L) "%.2f GB".format(bytes / 1e9) else "%.1f MB".format(bytes / 1e6)
 
@@ -316,46 +379,54 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
     val form = vm.form
     val scan by vm.scan.collectAsState()
     var sourceMode by nav::sourceMode   // 0: link, 1: file
+    val cs = MaterialTheme.colorScheme
+    val ui by vm.ui.collectAsState()
     var freeGb by remember { mutableStateOf(0.0) }
-    LaunchedEffect(Unit) { freeGb = LocalEngine.freeBytes(ctx) / 1e9 }
+    var totalGb by remember { mutableStateOf(0.0) }
+    var wsBytes by remember { mutableStateOf(0L) }
+    var askClear by remember { mutableStateOf(false) }
+    // Re-read after every build/phase change and after clearing.
+    LaunchedEffect(ui.phase, vm.otaFile, vm.baseFile, vm.images.size) {
+        withContext(Dispatchers.IO) {
+            freeGb = LocalEngine.freeBytes(ctx) / 1e9
+            totalGb = android.os.StatFs(LocalEngine.workspace(ctx).path).totalBytes / 1e9
+            wsBytes = LocalEngine.workspaceBytes(ctx)
+        }
+    }
 
     val otaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.stageFile("OTA", u) }
     val basePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.stageFile("BASE", u) }
     val imgPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) vm.pickImage(u) }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.start() }
 
-    SideTaskBanner(vm.ui.collectAsState().value, onCancel = vm::cancel)
+    SideTaskBanner(ui, onCancel = vm::cancel)
 
-    IosCard {
-        Column(Modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(FlasherIcons.PhoneAndroid, null, tint = pal.blue, modifier = Modifier.size(64.dp))
-            Spacer(Modifier.height(10.dp))
-            Text(form.device, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-            TextButton(onClick = onOpenDevices) { Text(stringResource(R.string.device_change), color = pal.blue) }
+    M3Card {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
+                Icon(FlasherIcons.PhoneAndroid, null, tint = cs.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Device", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                Text(form.device, style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+            }
+            TextButton(onClick = onOpenDevices) { Text("Change") }
         }
     }
 
-    SectionHeader(stringResource(R.string.package_header))
-    IosRows(listOf("kind", "region")) { key ->
-        if (key == "kind") {
-            IosRow(
-                onClick = onOpenKind, leading = { IconBadge(Color(0xFF5856D6), FlasherIcons.Build) },
-                title = stringResource(R.string.field_kind), trailingText = form.kind, showChevron = true,
-            )
-        } else {
-            IosRow(
-                onClick = onOpenRegion, leading = { IconBadge(pal.blue, FlasherIcons.Public) },
-                title = stringResource(R.string.field_region), trailingText = regionLabel(form.region), showChevron = true,
-            )
-        }
+    M3Header(stringResource(R.string.package_header))
+    M3Card {
+        M3Row(stringResource(R.string.field_kind), form.kind, FlasherIcons.Build, onClick = onOpenKind, chevron = true)
+        M3Divider()
+        M3Row(stringResource(R.string.field_region), regionLabel(form.region), FlasherIcons.Public, onClick = onOpenRegion, chevron = true)
     }
 
     if (vm.needsAbl) {
-        SectionHeader(stringResource(R.string.abl_question))
+        M3Header(stringResource(R.string.abl_question))
         SegmentedRow(listOf(stringResource(R.string.yes) to "yes", stringResource(R.string.no) to "no"), form.abl) { vm.saveForm(form.copy(abl = it)) }
     }
 
-    SectionHeader(stringResource(R.string.source_header))
+    M3Header(stringResource(R.string.source_header))
     SegmentedRow(
         listOf(stringResource(R.string.source_link) to "link", stringResource(R.string.source_file) to "file"),
         if (sourceMode == 0) "link" else "file",
@@ -366,56 +437,106 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
         SourceBlock(stringResource(R.string.field_base), sourceMode, form.baseOtaUrl, { vm.saveForm(form.copy(baseOtaUrl = it)) }, vm.baseFile, { basePicker.launch(arrayOf("*/*")) }, { vm.clearStaged("BASE") })
     }
 
-    SectionHeader(stringResource(R.string.advanced_header))
-    IosCard { SwitchRow(stringResource(R.string.img_toggle), vm.changeImage, vm::updateChangeImage) }
+    M3Header(stringResource(R.string.advanced_header))
+    M3Card {
+        M3Row(stringResource(R.string.img_toggle), icon = FlasherIcons.Image, onClick = { vm.updateChangeImage(!vm.changeImage) },
+            trailing = { Switch(checked = vm.changeImage, onCheckedChange = vm::updateChangeImage) })
+    }
 
     if (vm.changeImage) {
-        Text(stringResource(R.string.img_hint), modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp), color = pal.mute, fontSize = 13.sp)
+        Text(stringResource(R.string.img_hint), modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
 
         if (vm.images.isNotEmpty()) {
-            SectionHeader(stringResource(R.string.img_replacing))
-            IosRows(vm.images) { img ->
-                IosRow(title = "${img.name}.img", trailingText = sizeLabel(img.bytes), trailing = { TextButton(onClick = { vm.removeImage(img.name) }) { Text(stringResource(R.string.remove), color = pal.red) } })
+            M3Header(stringResource(R.string.img_replacing))
+            M3Card {
+                vm.images.forEachIndexed { i, img ->
+                    if (i > 0) M3Divider()
+                    M3Row("${img.name}.img", sizeLabel(img.bytes), FlasherIcons.Image,
+                        trailing = { TextButton(onClick = { vm.removeImage(img.name) }) { Text(stringResource(R.string.remove), color = cs.error) } })
+                }
             }
         }
 
-        SectionHeader(stringResource(R.string.source_header) + " · " + stringResource(R.string.img_title_short))
-        IosCard {
-            RowTextField(form.imageUrl, { vm.saveForm(form.copy(imageUrl = it)) }, placeholder = "https://")
-            HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = pal.sep)
-            IosRow(onClick = vm::scanImages, title = stringResource(R.string.img_scan_btn), titleColor = pal.blue)
+        M3Header(stringResource(R.string.source_header) + " · " + stringResource(R.string.img_title_short))
+        M3LinkField(stringResource(R.string.img_title_short), form.imageUrl) { vm.saveForm(form.copy(imageUrl = it)) }
+        FilledTonalButton(onClick = vm::scanImages, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp), shape = RoundedCornerShape(24.dp)) {
+            Text(stringResource(R.string.img_scan_btn))
         }
 
         scan?.let { list ->
             val offered = list.filter { it.name !in LocalInbox.BLOCKED }
-            SectionHeader(stringResource(R.string.img_list_title))
-            IosRows(offered) { info ->
-                IosRow(
-                    onClick = { vm.toggleImage(info.name) }, title = "${info.name}.img", trailingText = sizeLabel(info.size),
-                    trailing = { if (info.name in vm.selected) Icon(FlasherIcons.Check, null, tint = pal.blue) },
-                )
+            M3Header(stringResource(R.string.img_list_title))
+            M3Card {
+                offered.forEachIndexed { i, info ->
+                    if (i > 0) M3Divider()
+                    M3Row("${info.name}.img", sizeLabel(info.size), onClick = { vm.toggleImage(info.name) },
+                        trailing = { Checkbox(checked = info.name in vm.selected, onCheckedChange = { vm.toggleImage(info.name) }) })
+                }
             }
             if (vm.selected.isNotEmpty()) {
-                PillButton(stringResource(R.string.img_extract_btn, vm.selected.size), Modifier.padding(top = 12.dp), onClick = vm::extractSelected)
+                Button(onClick = vm::extractSelected, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp), shape = RoundedCornerShape(26.dp)) {
+                    Text(stringResource(R.string.img_extract_btn, vm.selected.size))
+                }
             }
         }
 
-        IosCard(Modifier.padding(top = 8.dp)) {
-            IosRow(onClick = { imgPicker.launch(arrayOf("*/*")) }, title = stringResource(R.string.img_pick_btn), titleColor = pal.blue)
+        OutlinedButton(onClick = { imgPicker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp), shape = RoundedCornerShape(24.dp)) {
+            Icon(FlasherIcons.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.img_pick_btn))
         }
     }
 
-    SectionHeader(stringResource(R.string.storage_header))
-    IosCard { IosRow(title = stringResource(R.string.free_label), trailingText = "%.1f GB".format(freeGb)) }
-    Text(stringResource(R.string.local_hint), modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), color = pal.mute, fontSize = 13.sp)
+    M3Header(stringResource(R.string.storage_header))
+    M3Card {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Icon(FlasherIcons.Storage, null, tint = cs.onSurfaceVariant)
+                Text(stringResource(R.string.free_label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text("%.1f GB".format(freeGb), style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
+            }
+            if (totalGb > 0) {
+                LinearProgressIndicator(
+                    progress = { (1 - freeGb / totalGb).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
+                )
+            }
+        }
+        M3Divider()
+        M3Row(stringResource(R.string.clear_workspace_action), sizeLabel(wsBytes) + " used", FlasherIcons.DeleteSweep,
+            onClick = { if (!ui.busy && wsBytes > 0) askClear = true }, chevron = true)
+    }
+    Text(stringResource(R.string.local_hint), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
 
-    Spacer(Modifier.height(18.dp))
-    PillButton(stringResource(R.string.start_build)) {
-        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        } else vm.start()
+    Spacer(Modifier.height(20.dp))
+    Button(
+        onClick = {
+            if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else vm.start()
+        },
+        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(26.dp),
+    ) {
+        Icon(FlasherIcons.Play, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.start_build))
     }
     Spacer(Modifier.height(40.dp))
+
+    if (askClear) AlertDialog(
+        onDismissRequest = { askClear = false },
+        title = { Text(stringResource(R.string.clear_workspace_action)) },
+        text = { Text(stringResource(R.string.workspace_hint)) },
+        confirmButton = {
+            TextButton(onClick = {
+                askClear = false
+                scope.launch {
+                    // Delete on IO (can be many GB), then refresh the Compose state on the main thread.
+                    withContext(Dispatchers.IO) { LocalEngine.clearWorkspace(ctx) }
+                    vm.refreshStaged()
+                    wsBytes = withContext(Dispatchers.IO) { LocalEngine.workspaceBytes(ctx) }
+                    freeGb = withContext(Dispatchers.IO) { LocalEngine.freeBytes(ctx) / 1e9 }
+                }
+            }) { Text(stringResource(R.string.clear_workspace_action), color = cs.error) }
+        },
+        dismissButton = { TextButton(onClick = { askClear = false }) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -423,14 +544,15 @@ private fun SourceBlock(
     label: String, mode: Int, url: String, onUrl: (String) -> Unit,
     staged: LocalInbox.Staged?, onPick: () -> Unit, onClear: () -> Unit,
 ) {
-    val pal = LocalIosPalette.current
-    SectionHeader(label)
-    IosCard {
-        when {
-            mode == 0 -> RowTextField(url, onUrl, placeholder = "https://")
-            staged != null -> IosRow(title = staged.name, trailingText = sizeLabel(staged.bytes), trailing = { TextButton(onClick = onClear) { Text(stringResource(R.string.remove), color = pal.red) } })
-            else -> IosRow(onClick = onPick, title = stringResource(R.string.pick_zip), titleColor = pal.blue)
+    val cs = MaterialTheme.colorScheme
+    Spacer(Modifier.height(14.dp))
+    when {
+        mode == 0 -> M3LinkField(label, url, onUrl)
+        staged != null -> M3Card {
+            M3Row(staged.name, sizeLabel(staged.bytes), FlasherIcons.Description,
+                trailing = { TextButton(onClick = onClear) { Text(stringResource(R.string.remove), color = cs.error) } })
         }
+        else -> M3Card { M3Row(stringResource(R.string.pick_zip), label, FlasherIcons.FolderOpen, onClick = onPick, titleColor = cs.primary, chevron = true) }
     }
 }
 
@@ -438,22 +560,24 @@ private fun SourceBlock(
 
 @Composable
 private fun LogTabContent(vm: MainViewModel) {
-    val pal = LocalIosPalette.current
+    val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
     val log by vm.log.collectAsState()
     if (log.isEmpty()) {
-        Text(stringResource(R.string.log_empty), color = pal.mute, fontSize = 13.sp)
+        Text(stringResource(R.string.log_empty), modifier = Modifier.padding(start = 4.dp, top = 4.dp), color = cs.onSurfaceVariant, fontSize = 16.sp)
     } else {
-        IosCard {
-            Text(log.joinToString("\n"), modifier = Modifier.padding(16.dp), color = pal.ink, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 19.sp)
+        M3Card {
+            Text(log.joinToString("\n"), modifier = Modifier.padding(16.dp), color = cs.onSurface, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 19.sp)
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(stringResource(R.string.copy_log), Modifier.weight(1f), color = pal.fill, textColor = pal.blue) {
+            FilledTonalButton(onClick = {
                 ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("log", log.joinToString("\n")))
                 Toast.makeText(ctx, ctx.getString(R.string.copied), Toast.LENGTH_SHORT).show()
+            }, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(24.dp)) { Text(stringResource(R.string.copy_log)) }
+            OutlinedButton(onClick = vm::clearLog, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(24.dp)) {
+                Text(stringResource(R.string.clear_log), color = cs.error)
             }
-            PillButton(stringResource(R.string.clear_log), Modifier.weight(1f), color = pal.fill, textColor = pal.red, onClick = vm::clearLog)
         }
     }
     Spacer(Modifier.height(40.dp))
