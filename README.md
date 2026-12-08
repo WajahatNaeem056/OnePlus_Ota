@@ -2,7 +2,9 @@
 
 A native Android app (Kotlin + Jetpack Compose) that finds, downloads and unpacks full OTA firmware for OnePlus phones, straight from OnePlus update servers. It also includes **Flasher Builder**, which builds a flashable package from a full OTA directly on your phone.
 
-Maintained by [WajahatNaeem056](https://github.com/WajahatNaeem056).
+The UI uses a flat **Metro** design language: solid tiles, one strong accent colour, hairline borders and big Outfit typography.
+
+Maintained by [abdul-hubbali](https://github.com/abdul-hubbali). Based on the original OnePlus Updater by [WajahatNaeem056](https://github.com/WajahatNaeem056).
 
 ## Download
 
@@ -31,7 +33,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 - **Flasher Builder**: builds a flasher package on the phone from a full OTA (link or local ZIP). See the section below.
 - **OnePlus-only**: the app works only on OnePlus devices.
 - **Background check**: looks for a new OTA every 6 hours and notifies you. On by default.
-- **Settings**: theme and the background check toggle. On open the app checks for a new app release and shows a popup. The OTA lookup on the Update tab runs only when you press Check for update.
+- **Settings**: theme, Metro/AMOLED appearance and the background check toggle. On open the app checks for a new app release and shows a popup. The OTA lookup on the Update tab runs only when you press Check for update.
 
 ### Tabs
 
@@ -90,7 +92,7 @@ Turn on **Change image** to replace images in the package with images from anoth
 ## Project structure
 
 ```
-app/src/main/java/com/wajahatnaeem/oneplusupdater/
+app/src/main/java/com/oneplus13rgroup/oneplusupdater/
   background/ periodic OTA check and notification
   data/       OTA sources, request crypto, link resolver, region guard, device catalog
   device/     reads the phone's model, product name and region
@@ -136,11 +138,13 @@ python3 tools/validate_catalog.py
 
 ## Credits
 
-- **OnePlus Updater** app (design, code and maintenance): [WajahatNaeem056](https://github.com/WajahatNaeem056).
+- **OnePlus Updater** app original design, code and maintenance: [WajahatNaeem056](https://github.com/WajahatNaeem056).
+- **Metro redesign and fork maintenance**: [abdul-hubbali](https://github.com/abdul-hubbali).
 - [Flasher_Builder](https://github.com/koaaN/Flasher_Builder) by koaaN: the build backend and device tables.
 - [FlasherBuilderAndroid](https://github.com/Senan521/FlasherBuilderAndroid) by Senan521: the Android version of Flasher Builder, which the Flasher tab in this app is built from.
 - [otaripper](https://github.com/syedinsaf/otaripper) by syedinsaf: OTA payload extraction.
 - `lpmake` (arm64) from [MIO-KITCHEN-SOURCE](https://github.com/ColdWindScholar/MIO-KITCHEN-SOURCE).
+- **Outfit** font by Rodrigo Fuenzalida, SIL Open Font License (bundled for the Metro UI).
 - Chaquopy: Python on Android.
 
 Their licenses are bundled in the APK where required.

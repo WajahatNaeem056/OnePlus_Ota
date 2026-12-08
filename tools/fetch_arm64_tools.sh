@@ -22,6 +22,7 @@ check "$TMP/ota/otaripper" "$OTARIPPER_SHA256"
 # Android apps can only execute lib*.so files from nativeLibraryDir.
 install -m 755 "$TMP/ota/otaripper" "$JNI/libotaripper.so"
 cp "$TMP/ota/LICENSE" "$LIC/otaripper-LICENSE.txt"
+cp tools/licenses/Outfit-OFL.txt "$LIC/Outfit-OFL.txt"
 
 curl -fsSL --retry 3 -o "$TMP/lpmake" "$LPMAKE_URL"
 check "$TMP/lpmake" "$LPMAKE_SHA256"
