@@ -41,7 +41,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val scan: StateFlow<List<LocalEngine.ImageInfo>?> = LocalEngine.scan
     var selected by mutableStateOf<Set<String>>(emptySet()); private set
     var changeImage by mutableStateOf(false)      // "Replace images" switch; when off, selected images are not added to the package
-    var stageProgress by mutableStateOf<Float?>(null); private set     // null: kopyalama yok
+    var stageProgress by mutableStateOf<Float?>(null); private set     // null: no copy in progress
     var stageError by mutableStateOf<String?>(null); private set
     private var stageJob: Job? = null
 

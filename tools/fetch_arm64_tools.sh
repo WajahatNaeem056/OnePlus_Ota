@@ -27,4 +27,4 @@ curl -fsSL --retry 3 -o "$TMP/lpmake" "$LPMAKE_URL"
 check "$TMP/lpmake" "$LPMAKE_SHA256"
 install -m 755 "$TMP/lpmake" "$JNI/liblpmake.so"
 
-echo "Tamam: $(ls "$JNI" | tr '\n' ' ')"
+echo "Done: $(ls "$JNI" | tr '\n' ' ')"
