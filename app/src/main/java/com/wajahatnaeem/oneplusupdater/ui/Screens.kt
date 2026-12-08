@@ -194,7 +194,16 @@ fun OtherTab(vm: OtaViewModel) {
     BackHandler(enabled = sel != null) { vm.select(null) }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = listState, contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("OnePlus Updater", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
+        item {
+            Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (sel != null) {
+                    FilledTonalIconButton(onClick = { vm.select(null) }, modifier = Modifier.size(36.dp), shape = CircleShape) {
+                        Icon(AppIcons.ArrowBack, "Back to list", Modifier.size(20.dp))
+                    }
+                }
+                Text("OnePlus Updater", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+            }
+        }
 
         if (sel == null) {
             item {
@@ -233,11 +242,6 @@ fun OtherTab(vm: OtaViewModel) {
             items(others) { (d, v) -> DeviceRow(vm, d, v, false) }
             if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
         } else {
-            item {
-                FilledTonalIconButton(onClick = { vm.select(null) }, modifier = Modifier.size(48.dp), shape = CircleShape) {
-                    Icon(AppIcons.ArrowBack, "Back to list", Modifier.size(24.dp))
-                }
-            }
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
