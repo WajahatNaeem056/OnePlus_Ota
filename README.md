@@ -58,7 +58,7 @@ app/src/main/java/com/wajahatnaeem/oneplusupdater/
   ui/         Compose screens and view models
 devices/      device catalog (oneplus.json)
 tools/        catalog validator (validate_catalog.py)
-.github/      CI workflows: debug APK on every push, manual signed release
+.github/      CI workflows: signed test APK on every push, manual signed release
 ```
 
 ## Build
