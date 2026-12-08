@@ -195,7 +195,7 @@ fun OtherTab(vm: OtaViewModel) {
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = listState, contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(top = 8.dp, start = 4.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (sel != null) {
                     FilledTonalIconButton(onClick = { vm.select(null) }, modifier = Modifier.size(36.dp), shape = CircleShape) {
                         Icon(AppIcons.ArrowBack, "Back to list", Modifier.size(20.dp))
