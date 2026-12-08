@@ -1,6 +1,7 @@
 package com.wajahatnaeem.oneplusupdater.flasher.data
 
 import com.wajahatnaeem.oneplusupdater.R
+import com.wajahatnaeem.oneplusupdater.extract.ExtractPaths
 import com.wajahatnaeem.oneplusupdater.flasher.Str
 import android.content.ContentValues
 import android.content.Context
@@ -13,8 +14,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** Copies the finished ZIP (and its .sha256 file) to Download/FlasherBuilder; no permission needed (MediaStore). */
+/** Copies the finished ZIP (and its .sha256 file) to Download/OnePlus Updater/Flasher; no permission needed (MediaStore). */
 object LocalExport {
+    private const val SUBDIR = "Flasher"
+
     suspend fun toDownloads(ctx: Context, zip: File, onProgress: (Float) -> Unit): String =
         withContext(Dispatchers.IO) {
             if (!zip.isFile) throw IOException(Str.get(R.string.err_file_missing, zip.name))
@@ -26,7 +29,7 @@ object LocalExport {
             val total = zip.length().toFloat().coerceAtLeast(1f)
             copyOne(ctx, zip, "application/zip") { onProgress((it / total).coerceIn(0f, 1f)) }
             if (sha.isFile) copyOne(ctx, sha, "text/plain") { }
-            "Download/FlasherBuilder/${zip.name}"
+            "Download/${ExtractPaths.ROOT_DIR}/$SUBDIR/${zip.name}"
         }
 
     private suspend fun copyOne(ctx: Context, src: File, mime: String, onBytes: (Long) -> Unit) {
@@ -34,7 +37,7 @@ object LocalExport {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, src.name)
             put(MediaStore.Downloads.MIME_TYPE, mime)
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/FlasherBuilder")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/${ExtractPaths.ROOT_DIR}/$SUBDIR")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
