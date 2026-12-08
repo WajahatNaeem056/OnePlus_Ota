@@ -346,16 +346,15 @@ private fun M3LinkField(label: String, value: String, onValue: (String) -> Unit)
         label = { Text(label) }, placeholder = { Text("https://") },
         leadingIcon = { Icon(FlasherIcons.Link, null) },
         trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Clear (X) appears once there is text, so a pasted link can be removed in one tap.
-                if (value.isNotEmpty()) {
-                    IconButton(onClick = { onValue("") }) { Icon(FlasherIcons.Close, "Clear") }
-                }
+            // One icon only, follows the field live: empty -> Paste, has text -> Clear (X).
+            if (value.isEmpty()) {
                 IconButton(onClick = { clip.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let(onValue) }) { Icon(FlasherIcons.Paste, "Paste") }
+            } else {
+                IconButton(onClick = { onValue("") }) { Icon(FlasherIcons.Close, "Clear") }
             }
         },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth(),
     )
 }
 

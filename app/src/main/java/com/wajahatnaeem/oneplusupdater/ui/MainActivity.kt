@@ -160,10 +160,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// Moves one bar item left/right; Build and Log are one item, and landing on Flasher opens Build.
+private fun swipeTab(tab: Int, dir: Int): Int {
+    val bar = when { tab <= 2 -> tab; tab <= 4 -> 3; else -> 4 }
+    return when (val next = (bar + dir).coerceIn(0, 4)) { 3 -> if (bar == 3) tab else 3; 4 -> 5; else -> next }
+}
+
 @Composable
 private fun Root(vm: OtaViewModel) {
     // Pages: 0 My phone, 1 Devices, 2 Extract, 3 Flasher Builder (Build), 4 Flasher Builder (Log), 5 Settings.
-    // Build and Log share one bar item, so swiping goes Extract <-> Build <-> Log <-> Settings.
+    // Swiping follows the bar items: Extract <-> Flasher (Build) <-> Settings. Log opens only from the Build|Log switch.
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val flasherVm: FlasherViewModel = viewModel()
     val flasherNav = rememberFlasherNav()
@@ -186,14 +192,14 @@ private fun Root(vm: OtaViewModel) {
                     val c = event.changes.firstOrNull { it.id == down.id } ?: break
                     if (!c.pressed) {
                         val v = tracker.calculateVelocity().x
-                        if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f && abs(v) > flingV) tab = (tab + if (dx < 0) 1 else -1).coerceIn(0, 5)
+                        if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f && abs(v) > flingV) tab = swipeTab(tab, if (dx < 0) 1 else -1)
                         break
                     }
                     tracker.addPosition(c.uptimeMillis, c.position)
                     dx += c.position.x - c.previousPosition.x
                     dy += c.position.y - c.previousPosition.y
                     if (abs(dx) > trigger && abs(dx) > abs(dy) * 1.5f) {
-                        tab = (tab + if (dx < 0) 1 else -1).coerceIn(0, 5)
+                        tab = swipeTab(tab, if (dx < 0) 1 else -1)
                         break
                     }
                 }
