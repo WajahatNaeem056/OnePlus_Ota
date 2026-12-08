@@ -1,9 +1,12 @@
 package com.wajahatnaeem.oneplusupdater.data
 
 import com.wajahatnaeem.oneplusupdater.device.DeviceInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 interface OtaSource {
@@ -24,17 +27,25 @@ class SourceChain(private val groups: List<List<OtaSource>>, private val links: 
             val active = (if (dev.regionId == 1) group.filter { it.type != SourceType.OXYGEN_UPDATER } else group)
                 .filter { only == null || it.type == only }
             val took = java.util.concurrent.ConcurrentHashMap<SourceType, Long>()
-            val outs = coroutineScope {
-                active.map { s ->
-                    async {
-                        val t0 = System.nanoTime()
-                        // A stalled server only loses its own answer; the others still count.
-                        s to (withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
-                            runCatching { s.fetch(dev, fullOnly) }
-                                .getOrElse { SourceOutcome.Error("${it.javaClass.simpleName}: ${it.message}") }
-                        } ?: SourceOutcome.Error("timed out")).also { took[s.type] = (System.nanoTime() - t0) / 1_000_000 }
-                    }
-                }.awaitAll()
+            suspend fun ask(s: OtaSource): Pair<OtaSource, SourceOutcome> {
+                val t0 = System.nanoTime()
+                // A stalled server only loses its own answer; the others still count.
+                return s to (withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
+                    runCatching { s.fetch(dev, fullOnly) }
+                        .getOrElse { SourceOutcome.Error("${it.javaClass.simpleName}: ${it.message}") }
+                } ?: SourceOutcome.Error("timed out")).also { took[s.type] = (System.nanoTime() - t0) / 1_000_000 }
+            }
+            // Own Job, so an early answer can be returned without waiting for requests still running.
+            val scope = CoroutineScope(currentCoroutineContext() + Job())
+            val outs = try {
+                val jobs = active.map { s -> s to scope.async { ask(s) } }
+                // China: a usable Early Access package is shown at once; otherwise every answer is awaited.
+                val early = if (dev.regionId == 1) jobs.firstOrNull { it.first.type == SourceType.OPLUS_EARLY }?.second?.await() else null
+                val found = early?.second as? SourceOutcome.Found
+                if (early != null && found != null && RegionGuard.verify(dev, found.pkg) !is RegionGuard.Verdict.Mismatch) listOf(early)
+                else jobs.map { it.second }.awaitAll()
+            } finally {
+                scope.cancel()
             }
             var best: OtaPackage? = null
             val found = mutableListOf<OtaPackage>()
@@ -81,4 +92,4 @@ class SourceChain(private val groups: List<List<OtaSource>>, private val links: 
 
 private fun OtaPackage.cmpVersion() = version.takeIf { it.any(Char::isDigit) } ?: otaVersion.orEmpty()
 
-private const val SOURCE_TIMEOUT_MS = 20_000L
+private const val SOURCE_TIMEOUT_MS = 70_000L // above the worst case of the per-request limits (ServiceLocator.apiHttp)

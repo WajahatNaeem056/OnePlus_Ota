@@ -258,25 +258,21 @@ private suspend fun resolve(
     fullOnly: Boolean, type: SourceType,
 ): SourceOutcome {
     val releases = if (dev.androidRelease.isBlank()) listOf("", "17", "16") else listOf(dev.androidRelease)
-    var last: SourceOutcome = SourceOutcome.Error("")
-    var best: SourceOutcome.Found? = null
-    var bestRaw: String? = null
-    // Every release is asked and the newest package wins (stopping at the first hit could keep an older Android build).
-    for (r in releases) {
-        val out = resolveOnce(client, dev.copy(androidRelease = r), servers, fullOnly, type)
-        if (out is SourceOutcome.Found) {
-            val b = best
-            if (b == null || isNewerVersion(out.pkg.version, b.pkg.version)) { best = out; bestRaw = client.lastRawJson }
-        } else if (best == null) last = out
+    // Every release is asked, all at once, and the newest package wins (stopping at the first hit could keep an older Android build).
+    val outs = coroutineScope {
+        releases.map { r -> async { resolveOnce(client, dev.copy(androidRelease = r), servers, fullOnly, type) } }.awaitAll()
     }
-    best?.let { client.lastRawJson = bestRaw; return it }
-    return last
+    val best = outs.filter { it.first is SourceOutcome.Found }.reduceOrNull { x, y ->
+        if (isNewerVersion((y.first as SourceOutcome.Found).pkg.version, (x.first as SourceOutcome.Found).pkg.version)) y else x
+    } ?: return outs.last().first
+    client.lastRawJson = best.second
+    return best.first
 }
 
 private suspend fun resolveOnce(
     client: OplusClient, dev: DeviceInfo, servers: List<OplusServers.Server>,
     fullOnly: Boolean, type: SourceType,
-): SourceOutcome = coroutineScope {
+): Pair<SourceOutcome, String?> = coroutineScope {
     // Full-only: ask as old builds (server hands out the newest full zip) and as the phone's real build.
     // Catalog devices don't know their build letter, so the real OnePlus branch letters are tried and the newest full package wins.
     val versions = buildList {
@@ -307,8 +303,7 @@ private suspend fun resolveOnce(
         val fulls = probes.filter { it.pkg != null && (!fullOnly || it.pkg.isFull) }
         val best = fulls.reduceOrNull { x, y -> if (isNewerVersion(y.pkg!!.version, x.pkg!!.version)) y else x }
         if (best != null) {
-            client.lastRawJson = best.json.toString()
-            return@coroutineScope SourceOutcome.Found(best.pkg!!)
+            return@coroutineScope SourceOutcome.Found(best.pkg!!) to best.json.toString()
         }
         if (probes.any { it.pkg != null }) errors += "${server.name}: only an incremental package was found, no full package"
         else {
@@ -319,5 +314,5 @@ private suspend fun resolveOnce(
         }
     }
     val msg = errors.joinToString("; ")
-    if (sawResponse) SourceOutcome.NoUpdate(msg) else SourceOutcome.Error(msg)
+    (if (sawResponse) SourceOutcome.NoUpdate(msg) else SourceOutcome.Error(msg)) to null
 }

@@ -19,11 +19,14 @@ object ServiceLocator {
             .build()
     }
 
-    val oplusClient by lazy { OplusClient(http) }
+    /** OTA queries only: each request is bounded as a whole. Downloads keep using [http]. */
+    private val apiHttp: OkHttpClient by lazy { http.newBuilder().callTimeout(15, TimeUnit.SECONDS).build() }
 
-    val oplusV6Client by lazy { OplusV6Client(http) }
+    val oplusClient by lazy { OplusClient(apiHttp) }
 
-    val daniel by lazy { com.wajahatnaeem.oneplusupdater.data.DanielCatalog(http) }
+    val oplusV6Client by lazy { OplusV6Client(apiHttp) }
+
+    val daniel by lazy { com.wajahatnaeem.oneplusupdater.data.DanielCatalog(apiHttp) }
 
     val linkResolver by lazy { com.wajahatnaeem.oneplusupdater.data.LinkResolver(http) }
 
