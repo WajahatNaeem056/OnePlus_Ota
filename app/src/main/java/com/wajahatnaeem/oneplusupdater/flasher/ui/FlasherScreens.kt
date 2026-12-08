@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wajahatnaeem.oneplusupdater.R
+import com.wajahatnaeem.oneplusupdater.ui.GlassSurface
 import com.wajahatnaeem.oneplusupdater.flasher.Str
 import com.wajahatnaeem.oneplusupdater.flasher.data.LocalEngine
 import com.wajahatnaeem.oneplusupdater.flasher.data.LocalExport
@@ -90,7 +91,7 @@ fun FlasherPage(vm: MainViewModel, nav: FlasherNav, page: Int, onPage: (Int) -> 
        // FlasherTheme's text style carries a fixed colour; MaterialTheme only merges into it, so reset it here,
        // otherwise every Text (button labels too) is forced to that colour.
        CompositionLocalProvider(LocalContentColor provides appScheme.onSurface, LocalTextStyle provides appType.bodyLarge) {
-        Box(Modifier.fillMaxSize().background(appScheme.surface)) {
+        Box(Modifier.fillMaxSize()) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -192,8 +193,7 @@ private fun SectionHeader(text: String) {
 
 @Composable
 private fun IosCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val pal = LocalIosPalette.current
-    Surface(shape = RoundedCornerShape(22.dp), color = pal.card, modifier = modifier.fillMaxWidth()) {
+    GlassSurface(modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(content = content)
     }
 }
@@ -306,7 +306,7 @@ private fun M3Header(text: String) {
 
 @Composable
 private fun M3Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    GlassSurface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(content = content)
     }
 }

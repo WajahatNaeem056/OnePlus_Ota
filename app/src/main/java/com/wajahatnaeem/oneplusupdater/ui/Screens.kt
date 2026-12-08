@@ -44,8 +44,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
@@ -125,8 +123,7 @@ fun UpdateTab(vm: OtaViewModel) {
         }
         run {
             item {
-                Card(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                GlassCard(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(vm.device.marketName.ifBlank { vm.device.model }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -143,7 +140,7 @@ fun UpdateTab(vm: OtaViewModel) {
 
         if (!vm.device.otaSupport.supported) {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                     Text(vm.device.otaSupport.message, Modifier.padding(16.dp))
                 }
             }
@@ -198,7 +195,7 @@ fun OtherTab(vm: OtaViewModel) {
             if (vm.catalogLoading) item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() } }
             vm.catalogError?.let { e ->
                 item {
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(e, color = MaterialTheme.colorScheme.error)
                             OutlinedButton(onClick = vm::reloadCatalog) { Text("Retry") }
@@ -226,7 +223,7 @@ fun OtherTab(vm: OtaViewModel) {
         } else {
             item { OutlinedButton(onClick = { vm.select(null) }) { Text("← Back to list") } }
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         vm.variant?.let { v ->
                             Text("${sel.name} (${v.code})", style = MaterialTheme.typography.titleMedium)
@@ -265,8 +262,10 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, mine: Boolean) {
     val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-        .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+    val rowShape = RoundedCornerShape(18.dp)
+    val fill: Modifier = if (mine) Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+        else Modifier.liquidGlass(rowShape)
+    Row(Modifier.fillMaxWidth().clip(rowShape).then(fill)
         .clickable { vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -290,7 +289,7 @@ fun SettingsTab(vm: OtaViewModel) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsHeader("Theme")
-                Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                GlassSurface(shape = RoundedCornerShape(30.dp)) {
                     Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         ThemeOption("AMOLED", vm.themeMode == 3) { vm.setTheme(3) }
                         ThemeOption("Dark", vm.themeMode == 2) { vm.setTheme(2) }
@@ -371,7 +370,7 @@ private fun SettingsHeader(text: String) {
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    GlassSurface(shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.fillMaxWidth()) { content() }
     }
 }
@@ -589,7 +588,7 @@ internal fun ChangelogBody(text: String) {
 @Composable
 private fun FoldCard(title: String, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Column(Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(22.dp))) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
@@ -651,7 +650,6 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                     UpdateState.Available -> "New update found"
                     UpdateState.Unknown -> "Update found"
                 }
-                val cardColors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Status line: plain row, no box
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -663,7 +661,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     // Latest package card (version, chips, download)
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = cardColors) {
+                    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                         Column(Modifier.padding(18.dp)) {
                             Text(r.pkg.version, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                             FlowRow(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -686,7 +684,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                         }
                     }
                     // Download link card
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = cardColors) {
+                    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
                     }
                     r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
@@ -704,7 +702,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
             }
             is CheckResult.NoPackage, is CheckResult.Failed -> {
                 val notes = if (r is CheckResult.NoPackage) r.notes else (r as CheckResult.Failed).notes
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(if (r is CheckResult.NoPackage) "No full package found" else "All sources failed",
                             style = MaterialTheme.typography.titleMedium)
@@ -724,8 +722,8 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
     if (versions.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     fun label(v: Int?) = if (v == null) "Latest" else "Android $v"
-    Surface(onClick = { open = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(onClick = { open = true }, modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(18.dp)), shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Update version", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             // The menu is anchored here so it opens under the value on the right.
@@ -770,7 +768,7 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
     val cs = MaterialTheme.colorScheme
     // ARB of every listed build, one after another (each one range-reads its OTA, so not all at once).
     LaunchedEffect(shown.map { it.version }) { shown.forEach { vm.checkArbAwait(it.toPackage()) } }
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = cs.surfaceContainer)) {
+    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(vertical = 8.dp)) {
             if (shown.isEmpty()) Text("No Android $selected builds listed for this device", color = cs.onSurfaceVariant, modifier = Modifier.padding(18.dp))
             shown.forEachIndexed { i, r ->
@@ -812,7 +810,7 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
 @Composable
 internal fun DownloadCard(vm: OtaViewModel, s: DlState) {
     if (s is DlState.Idle) return
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    GlassCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, s) }
     }
 }

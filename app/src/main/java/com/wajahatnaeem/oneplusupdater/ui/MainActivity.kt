@@ -56,7 +56,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -142,7 +141,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = scheme,
             ) {
-                Surface(Modifier.fillMaxSize()) { Root(vm) }
+                Box(Modifier.fillMaxSize()) {
+                    LiquidGlassBackdrop()
+                    Root(vm)
+                }
                 if (showBgPrompt) AlertDialog(
                     onDismissRequest = { closeBgPrompt(false) },
                     title = { Text("Allow background running") },
@@ -248,7 +250,7 @@ private fun Root(vm: OtaViewModel) {
 @Composable
 private fun FloatingBar(selected: Int, onSelect: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
-        Surface(Modifier.fillMaxWidth(0.9f), shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp, shadowElevation = 6.dp) {
+        GlassSurface(Modifier.fillMaxWidth(0.9f), shape = RoundedCornerShape(30.dp)) {
             Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 BarItem(0, selected, AppIcons.MyPhone, "My phone", onSelect)
                 BarItem(1, selected, AppIcons.Devices, "Devices", onSelect)
