@@ -129,6 +129,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
         if (nav.push != Push.None) nav.push = Push.None else nav.showDevices = false
     }
 
+    val appBackground = MaterialTheme.colorScheme.surface // read before FlasherTheme replaces it
     FlasherTheme(dark = dark) {
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(
@@ -163,7 +164,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
                 visible = showBuildSheet,
                 enter = slideInVertically(initialOffsetY = { it }),
                 exit = slideOutVertically(targetOffsetY = { it }),
-            ) { BuildSheet(ui, vm.form.device, regionLabel(vm.form.region), onCancel = vm::cancel, onClose = { nav.sheetDismissed = true }) }
+            ) { BuildSheet(ui, vm.form.device, regionLabel(vm.form.region), appBackground, onCancel = vm::cancel, onClose = { nav.sheetDismissed = true }) }
 
             vm.stageProgress?.let { p ->
                 CopyProgressCard(p, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp))
@@ -442,7 +443,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
 
     M3Header(stringResource(R.string.advanced_header))
     M3Card {
-        M3Row(stringResource(R.string.img_toggle), icon = FlasherIcons.Image, onClick = { vm.updateChangeImage(!vm.changeImage) },
+        M3Row(stringResource(R.string.img_toggle), icon = FlasherIcons.ImageEdit, onClick = { vm.updateChangeImage(!vm.changeImage) },
             trailing = { Switch(checked = vm.changeImage, onCheckedChange = vm::updateChangeImage) })
     }
 
@@ -676,7 +677,7 @@ private fun OptionPushScreen(
 // ───────────────────────── Build page (full screen) ─────────────────────────
 
 @Composable
-private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCancel: () -> Unit, onClose: () -> Unit) {
+private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, background: Color, onCancel: () -> Unit, onClose: () -> Unit) {
     val pal = LocalIosPalette.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -695,7 +696,7 @@ private fun BuildSheet(ui: Ui, deviceLabel: String, regionLabel: String, onCance
         stringResource(R.string.step_package),
     )
 
-    Box(Modifier.fillMaxSize().background(pal.bg)) {
+    Box(Modifier.fillMaxSize().background(background)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
