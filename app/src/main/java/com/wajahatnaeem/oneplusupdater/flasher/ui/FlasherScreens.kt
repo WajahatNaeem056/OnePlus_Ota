@@ -87,7 +87,9 @@ fun FlasherPage(vm: MainViewModel, nav: FlasherNav, page: Int, onPage: (Int) -> 
     val appType = MaterialTheme.typography
     FlasherTheme(dark = dark) {
       MaterialTheme(colorScheme = appScheme, typography = appType) {
-       CompositionLocalProvider(LocalContentColor provides appScheme.onSurface) {
+       // FlasherTheme's text style carries a fixed colour; MaterialTheme only merges into it, so reset it here,
+       // otherwise every Text (button labels too) is forced to that colour.
+       CompositionLocalProvider(LocalContentColor provides appScheme.onSurface, LocalTextStyle provides appType.bodyLarge) {
         Box(Modifier.fillMaxSize().background(appScheme.surface)) {
             Column(
                 Modifier
@@ -245,19 +247,20 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 
 @Composable
 private fun SegmentedRow(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
-    val pal = LocalIosPalette.current
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(pal.fill).padding(3.dp)) {
+    // Same pill shape as the original Flasher Builder, coloured from the app's Material 3 theme.
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(cs.surfaceContainerHigh).padding(3.dp)) {
         options.forEach { (label, value) ->
             val on = value == selected
             Box(
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(99.dp))
-                    .background(if (on) pal.seg else Color.Transparent)
+                    .background(if (on) cs.secondaryContainer else Color.Transparent)
                     .clickable { onSelect(value) }
                     .padding(vertical = 7.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = pal.ink) }
+            ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (on) cs.onSecondaryContainer else cs.onSurfaceVariant) }
         }
     }
 }
