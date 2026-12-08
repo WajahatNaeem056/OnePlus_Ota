@@ -136,7 +136,9 @@ python3 tools/validate_catalog.py
 
 ## Credits
 
+- **OnePlus Updater** app (design, code and maintenance): [WajahatNaeem056](https://github.com/WajahatNaeem056).
 - [Flasher_Builder](https://github.com/koaaN/Flasher_Builder) by koaaN: the build backend and device tables.
+- [FlasherBuilderAndroid](https://github.com/Senan521/FlasherBuilderAndroid) by Senan521: the Android version of Flasher Builder, which the Flasher tab in this app is built from.
 - [otaripper](https://github.com/syedinsaf/otaripper) by syedinsaf: OTA payload extraction.
 - `lpmake` (arm64) from [MIO-KITCHEN-SOURCE](https://github.com/ColdWindScholar/MIO-KITCHEN-SOURCE).
 - Chaquopy: Python on Android.
