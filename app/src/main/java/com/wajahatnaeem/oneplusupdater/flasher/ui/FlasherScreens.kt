@@ -130,6 +130,8 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
     }
 
     val appBackground = MaterialTheme.colorScheme.surface // read before FlasherTheme replaces it
+    val appScheme = MaterialTheme.colorScheme
+    val appType = MaterialTheme.typography
     FlasherTheme(dark = dark) {
         Box(Modifier.fillMaxSize()) {
             AnimatedVisibility(
@@ -137,7 +139,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
                 enter = slideInHorizontally(initialOffsetX = { it }),
                 exit = slideOutHorizontally(targetOffsetX = { it }),
             ) {
-                when (nav.push) {
+                AppMaterial(appScheme, appType) { when (nav.push) {
                     Push.Kind -> OptionPushScreen(
                         title = stringResource(R.string.field_kind),
                         options = vm.currentDevice?.types?.map { it.kind }.orEmpty(),
@@ -150,14 +152,14 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
                         labelFor = { regionLabel(it) }, onBack = { nav.push = Push.None },
                     ) { vm.selectRegion(it); nav.push = Push.None }
                     Push.None -> {}
-                }
+                } }
             }
 
             AnimatedVisibility(
                 visible = nav.showDevices,
                 enter = slideInVertically(initialOffsetY = { it }),
                 exit = slideOutVertically(targetOffsetY = { it }),
-            ) { DeviceSheet(vm, onClose = { nav.showDevices = false }) }
+            ) { AppMaterial(appScheme, appType) { DeviceSheet(vm, onClose = { nav.showDevices = false }) } }
 
             val showBuildSheet = (ui.busy && ui.isBuild) || (ui.phase == Phase.Done && !nav.sheetDismissed)
             AnimatedVisibility(
@@ -605,41 +607,50 @@ private fun LogTabContent(vm: MainViewModel) {
 
 @Composable
 private fun DeviceSheet(vm: MainViewModel, onClose: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     val pal = LocalIosPalette.current
     var query by remember { mutableStateOf("") }
     var detecting by remember { mutableStateOf(false) }
     var detectMsg by remember { mutableStateOf<String?>(null) }
     val groups = remember(query) { vm.catalog.filter { it.name.contains(query, ignoreCase = true) }.groupBy { it.name.substringBefore(' ') } }
-    Box(Modifier.fillMaxSize().background(pal.bg)) {
+    Box(Modifier.fillMaxSize().background(cs.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.device_pick_title), Modifier.weight(1f), color = pal.ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                TextButton(onClick = onClose) { Text(stringResource(R.string.close), color = pal.blue) }
+                Text(stringResource(R.string.device_pick_title), Modifier.weight(1f), color = cs.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                TextButton(onClick = onClose) { Text(stringResource(R.string.close), color = cs.primary) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 SearchField(query) { query = it }
-                SectionHeader(stringResource(R.string.detect_header))
-                IosCard {
-                    IosRow(
-                        onClick = {
-                            if (!detecting) {
-                                detecting = true; detectMsg = null
-                                vm.detectDevice { info ->
-                                    detecting = false
-                                    if (info.matched != null) onClose()
-                                    else detectMsg = Str.get(R.string.detect_none, info.marketName.ifEmpty { info.model }.ifEmpty { "?" })
+                M3Header(stringResource(R.string.detect_header))
+                M3Card {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                            .clickable {
+                                if (!detecting) {
+                                    detecting = true; detectMsg = null
+                                    vm.detectDevice { info ->
+                                        detecting = false
+                                        if (info.matched != null) onClose()
+                                        else detectMsg = Str.get(R.string.detect_none, info.marketName.ifEmpty { info.model }.ifEmpty { "?" })
+                                    }
                                 }
                             }
-                        },
-                        leading = { IconBadge(pal.green, FlasherIcons.PhoneAndroid) },
-                        title = stringResource(if (detecting) R.string.detecting else R.string.detect_device), titleColor = pal.blue,
-                    )
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        IconBadge(pal.green, FlasherIcons.PhoneAndroid)
+                        Text(stringResource(if (detecting) R.string.detecting else R.string.detect_device), style = MaterialTheme.typography.bodyLarge, color = cs.primary, fontWeight = FontWeight.Medium)
+                    }
                 }
-                detectMsg?.let { Text(it, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), color = pal.mute, fontSize = 13.sp) }
+                detectMsg?.let { Text(it, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), color = cs.onSurfaceVariant, fontSize = 13.sp) }
                 groups.forEach { (brand, devices) ->
-                    SectionHeader(brand)
-                    IosRows(devices) { d ->
-                        IosRow(onClick = { vm.selectDevice(d.name); onClose() }, title = d.name, trailing = { if (d.name == vm.form.device) Icon(FlasherIcons.Check, null, tint = pal.blue) })
+                    M3Header(brand)
+                    M3Card {
+                        devices.forEachIndexed { i, d ->
+                            if (i > 0) M3Divider()
+                            M3Row(d.name, onClick = { vm.selectDevice(d.name); onClose() },
+                                trailing = { if (d.name == vm.form.device) Icon(FlasherIcons.Check, null, tint = cs.primary) })
+                        }
                     }
                 }
                 Spacer(Modifier.height(40.dp))
@@ -650,18 +661,15 @@ private fun DeviceSheet(vm: MainViewModel, onClose: () -> Unit) {
 
 @Composable
 private fun SearchField(value: String, onValue: (String) -> Unit) {
-    val pal = LocalIosPalette.current
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)).background(pal.fill).height(42.dp).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(FlasherIcons.Search, null, tint = pal.mute, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text(stringResource(R.string.device_search), color = pal.mute, fontSize = 15.sp)
-            BasicTextField(value = value, onValueChange = onValue, singleLine = true, textStyle = LocalTextStyle.current.copy(color = pal.ink, fontSize = 15.sp), cursorBrush = SolidColor(pal.blue))
-        }
-    }
+    val cs = MaterialTheme.colorScheme
+    OutlinedTextField(
+        value = value, onValueChange = onValue, singleLine = true,
+        placeholder = { Text(stringResource(R.string.device_search)) },
+        leadingIcon = { Icon(FlasherIcons.Search, null) },
+        shape = RoundedCornerShape(28.dp),
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = cs.outlineVariant, focusedBorderColor = cs.primary),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 // ───────────────────────── Option pages (kind / region / language) ─────────────────────────
@@ -671,20 +679,34 @@ private fun OptionPushScreen(
     title: String, options: List<String>, current: String, showCode: Boolean = false,
     labelFor: @Composable (String) -> String = { it }, onBack: () -> Unit, onSelect: (String) -> Unit,
 ) {
-    val pal = LocalIosPalette.current
-    Box(Modifier.fillMaxSize().background(pal.bg)) {
+    val cs = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(cs.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = pal.blue) }
+                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.primary) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 LargeTitle(title)
-                IosRows(options) { opt ->
-                    IosRow(onClick = { onSelect(opt) }, title = labelFor(opt), trailingText = if (showCode) opt else null, trailing = { if (opt == current) Icon(FlasherIcons.Check, null, tint = pal.blue) })
+                M3Card {
+                    options.forEachIndexed { i, opt ->
+                        if (i > 0) M3Divider()
+                        M3Row(labelFor(opt), onClick = { onSelect(opt) }, trailing = {
+                            if (showCode) Text(opt, style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
+                            if (opt == current) Icon(FlasherIcons.Check, null, tint = cs.primary)
+                        })
+                    }
                 }
                 Spacer(Modifier.height(40.dp))
             }
         }
+    }
+}
+
+/** Re-applies the app's own Material 3 theme inside FlasherTheme (same trick as FlasherPage). */
+@Composable
+private fun AppMaterial(scheme: ColorScheme, type: Typography, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = scheme, typography = type) {
+        CompositionLocalProvider(LocalContentColor provides scheme.onSurface, LocalTextStyle provides type.bodyLarge, content = content)
     }
 }
 
