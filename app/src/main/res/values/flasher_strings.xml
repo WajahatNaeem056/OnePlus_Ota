@@ -76,12 +76,9 @@
     <string name="img_toggle">Change image</string>
     <string name="back">Back</string>
     <string name="advanced_header">Advanced</string>
-    <string name="appearance_header">Appearance</string>
     <string name="cancel_build">Cancel</string>
     <string name="clear_workspace_action">Clear Workspace</string>
     <string name="close">Close</string>
-    <string name="dark_mode">Dark Mode</string>
-    <string name="device_change">Change Device</string>
     <string name="device_pick_title">Choose Device</string>
     <string name="device_search">Search device</string>
     <string name="diagnostics_header">Diagnostics</string>
@@ -114,8 +111,6 @@
     <string name="source_link">Link</string>
     <string name="storage_header">Storage</string>
     <string name="tab_build">Build</string>
-    <string name="tab_settings">Settings</string>
-    <string name="workspace_label">Workspace</string>
     <string name="step_bloat">Preparing bloat files</string>
     <string name="step_ota_link">Downloading OTA</string>
     <string name="step_ota_file">Preparing OTA</string>
@@ -123,22 +118,11 @@
     <string name="step_extract">Extracting images</string>
     <string name="step_package">Packaging &amp; SHA-256</string>
     <string name="step_no_details">No details yet.</string>
-    <string name="bloat_cache_label">Bloat cache</string>
-    <string name="builds_label">Finished builds</string>
-    <string name="imported_label">Imported files</string>
     <string name="workspace_hint">The bloat cache is kept on purpose so it is not downloaded again for every build. Clear Workspace removes everything, including finished builds; save them to Downloads first.</string>
     <string name="clear_log">Clear log</string>
     <string name="detect_header">Automatic</string>
     <string name="detect_device">Detect My Device</string>
     <string name="detecting">Detecting…</string>
     <string name="detect_none">Couldn\'t recognise this phone (%1$s). Please pick it from the list.</string>
-    <string name="about_header">About</string>
-    <string name="version_label">Version</string>
-    <string name="check_updates">Check for Updates</string>
-    <string name="checking_updates">Checking…</string>
-    <string name="up_to_date">You\'re up to date (%1$s).</string>
-    <string name="update_available">Update available: %1$s</string>
-    <string name="open_download_page">Open download page</string>
-    <string name="update_error">Couldn\'t check for updates. Check your internet connection.</string>
     <string name="staging_title">Copying file…</string>
 </resources>

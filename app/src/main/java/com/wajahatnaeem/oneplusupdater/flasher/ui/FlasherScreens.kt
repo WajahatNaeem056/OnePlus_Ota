@@ -389,6 +389,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
     var totalGb by remember { mutableStateOf(0.0) }
     var wsBytes by remember { mutableStateOf(0L) }
     var askClear by remember { mutableStateOf(false) }
+    var probes by remember { mutableStateOf<List<NativeTools.Probe>?>(null) }
     // Re-read after every build/phase change and after clearing.
     LaunchedEffect(ui.phase, vm.otaFile, vm.baseFile, vm.images.size) {
         withContext(Dispatchers.IO) {
@@ -509,6 +510,19 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
             onClick = { if (!ui.busy && wsBytes > 0) askClear = true }, chevron = true)
     }
     Text(stringResource(R.string.local_hint), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+
+    M3Header(stringResource(R.string.diagnostics_header))
+    M3Card {
+        M3Row(stringResource(R.string.probe_btn), onClick = { scope.launch { probes = NativeTools.probe(ctx) } }, titleColor = cs.primary)
+        probes?.forEach { r ->
+            M3Divider()
+            M3Row(
+                r.name, supporting = if (r.ok) null else r.detail,
+                titleColor = if (r.ok) cs.onSurface else cs.error,
+                trailing = if (r.ok) ({ Text(stringResource(R.string.probe_running), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant) }) else null,
+            )
+        }
+    }
 
     Spacer(Modifier.height(20.dp))
     Button(
