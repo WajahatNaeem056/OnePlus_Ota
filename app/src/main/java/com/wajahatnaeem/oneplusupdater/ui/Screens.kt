@@ -7,6 +7,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -183,8 +187,13 @@ fun OtherTab(vm: OtaViewModel) {
     val start = rememberStarter(vm)
     LaunchedEffect(Unit) { vm.loadCatalog() }
     val sel = vm.selected
+    val listState = rememberLazyListState()
+    // Touches during or just after a scroll are not taps.
+    LaunchedEffect(listState.isScrollInProgress) { TapGuard.block(250) }
+    // The phone's own back gesture / button returns to the list too.
+    BackHandler(enabled = sel != null) { vm.select(null) }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), state = listState, contentPadding = PaddingValues(bottom = 104.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("OnePlus Updater", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, start = 4.dp)) }
 
         if (sel == null) {
@@ -224,7 +233,11 @@ fun OtherTab(vm: OtaViewModel) {
             items(others) { (d, v) -> DeviceRow(vm, d, v, false) }
             if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
         } else {
-            item { OutlinedButton(onClick = { vm.select(null) }) { Text("← Back to list") } }
+            item {
+                FilledTonalIconButton(onClick = { vm.select(null) }, modifier = Modifier.size(48.dp), shape = CircleShape) {
+                    Icon(AppIcons.ArrowBack, "Back to list", Modifier.size(24.dp))
+                }
+            }
             item {
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -267,7 +280,7 @@ private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, min
     val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
         .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-        .clickable { vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        .clickable { if (TapGuard.allowed()) vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

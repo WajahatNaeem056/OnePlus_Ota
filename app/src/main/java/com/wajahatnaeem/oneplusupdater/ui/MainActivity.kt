@@ -63,6 +63,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -171,6 +172,8 @@ private fun Root(vm: OtaViewModel) {
     // Pages: 0 My phone, 1 Devices, 2 Extract, 3 Flasher Builder (Build), 4 Flasher Builder (Log), 5 Settings.
     // Swiping follows the bar items: Extract <-> Flasher (Build) <-> Settings. Log opens only from the Build|Log switch.
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // A page change (and its slide animation) must never turn a stray touch into a tap on the new page.
+    LaunchedEffect(tab) { TapGuard.block(450) }
     val flasherVm: FlasherViewModel = viewModel()
     val flasherNav = rememberFlasherNav()
     val flasherDark: Boolean? = when (vm.themeMode) { 1 -> false; 2, 3 -> true; else -> null }
@@ -198,6 +201,8 @@ private fun Root(vm: OtaViewModel) {
                     tracker.addPosition(c.uptimeMillis, c.position)
                     dx += c.position.x - c.previousPosition.x
                     dy += c.position.y - c.previousPosition.y
+                    // Any sideways drag means a swipe, so the lift at its end must not count as a tap.
+                    if (abs(dx) > slop && abs(dx) > abs(dy)) TapGuard.block(350)
                     if (abs(dx) > trigger && abs(dx) > abs(dy) * 1.5f) {
                         tab = swipeTab(tab, if (dx < 0) 1 else -1)
                         break
