@@ -118,7 +118,7 @@ fun ExtractTab(evm: ExtractViewModel = viewModel()) {
 
         // ---- source: link or local zip ----
         item {
-            ExtractCard {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SourceToggle(fromLink) { fromLink = it }
                 if (fromLink) {
                     OutlinedTextField(
