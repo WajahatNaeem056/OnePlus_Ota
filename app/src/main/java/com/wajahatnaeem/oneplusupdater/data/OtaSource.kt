@@ -76,6 +76,7 @@ class SourceChain(private val groups: List<List<OtaSource>>, private val links: 
                 val merged = b.copy(
                     changelog = b.changelog ?: same.firstNotNullOfOrNull { it.changelog },
                     securityPatch = b.securityPatch ?: same.firstNotNullOfOrNull { it.securityPatch },
+                    changelogUrl = b.changelogUrl ?: same.firstNotNullOfOrNull { it.changelogUrl },
                 )
                 return CheckResult.Found(withRealName(merged), notes)
             }

@@ -706,7 +706,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = cardColors) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
                     }
-                    r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
+                    if (r.pkg.changelogUrl == null) r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
                     // Official changelog page, opens in the browser.
                     r.pkg.changelogUrl?.let { u ->
                         OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
