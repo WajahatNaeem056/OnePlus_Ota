@@ -53,6 +53,10 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     /** 0 = auto (follow the system), 1 = light, 2 = dark, 3 = AMOLED (pure black) */
     var themeMode by mutableIntStateOf(prefs.getInt("theme", 0))
         private set
+    /** Accent color name (MetroAccent enum name). */
+    var accentName by mutableStateOf(prefs.getString("accent", MetroAccent.Default.name) ?: MetroAccent.Default.name)
+        private set
+    val accent: MetroAccent get() = MetroAccent.fromName(accentName)
     /** Newer app release found on GitHub (shown as a popup on open); null = none or dismissed. */
     var appUpdate by mutableStateOf<AppUpdate?>(null)
         private set
@@ -84,6 +88,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
+    fun setAccent(name: String) { accentName = name; prefs.edit().putString("accent", name).apply() }
 
     var checkingApp by mutableStateOf(false)
         private set

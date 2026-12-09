@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -290,6 +291,37 @@ fun SettingsTab(vm: OtaViewModel) {
                         ThemeOption("Dark", vm.themeMode == 2) { vm.setTheme(2) }
                         ThemeOption("Auto", vm.themeMode == 0) { vm.setTheme(0) }
                         ThemeOption("Light", vm.themeMode == 1) { vm.setTheme(1) }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsHeader("Accent color")
+                MetroSurface(shape = RoundedCornerShape(4.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Choose your accent color", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            MetroAccent.entries.forEach { a ->
+                                val on = vm.accentName == a.name
+                                val border = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant
+                                Box(
+                                    Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(a.color)
+                                        .border(if (on) 2.dp else 1.dp, border, RoundedCornerShape(2.dp))
+                                        .clickable { vm.setAccent(a.name) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (on) Icon(AppIcons.Check, contentDescription = a.label, tint = a.color.contrastOn(), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                        Text(vm.accent.label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

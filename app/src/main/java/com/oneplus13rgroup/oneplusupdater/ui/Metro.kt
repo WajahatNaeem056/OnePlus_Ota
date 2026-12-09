@@ -42,11 +42,39 @@ import com.oneplus13rgroup.oneplusupdater.R
  *
  * Flat solid tiles, a single strong accent, square-ish corners, thin hairline borders and
  * big, tight typography. No gradients, no blur, no elevation.
+ *
+ * Accent palette values ported from DiscoLauncher (MIT, Copyright (c) 2024 @cherryhoax).
  */
 
-/** The app's accent: OnePlus red. */
-private val AccentLight = Color(0xFFE4002B)
-private val AccentDark = Color(0xFFFF5A6A)
+/** Accent palette (Metro/DiscoLauncher colors). */
+enum class MetroAccent(val label: String, val color: Color) {
+    Lime("Lime", Color(0xFFA4C400)),
+    Green("Green", Color(0xFF60A917)),
+    Emerald("Emerald", Color(0xFF008A00)),
+    Teal("Teal", Color(0xFF00ABA9)),
+    Cyan("Cyan", Color(0xFF1BA1E2)),
+    Cobalt("Cobalt", Color(0xFF3E65FF)),
+    Indigo("Indigo", Color(0xFF6A00FF)),
+    Violet("Violet", Color(0xFFAA00FF)),
+    Pink("Pink", Color(0xFFF472D0)),
+    Magenta("Magenta", Color(0xFFD80073)),
+    Crimson("Crimson", Color(0xFFA20025)),
+    Red("Red", Color(0xFFE51400)),
+    Orange("Orange", Color(0xFFFA6800)),
+    Amber("Amber", Color(0xFFF0A30A)),
+    Yellow("Yellow", Color(0xFFE3C800)),
+    Brown("Brown", Color(0xFF825A2C)),
+    Olive("Olive", Color(0xFF6D8764)),
+    Steel("Steel", Color(0xFF647687)),
+    Mauve("Mauve", Color(0xFF76608A)),
+    Taupe("Taupe", Color(0xFF87794E)),
+    OnePlus("OnePlus", Color(0xFFE4002B));
+
+    companion object {
+        val Default = OnePlus
+        fun fromName(name: String?): MetroAccent = entries.firstOrNull { it.name == name } ?: Default
+    }
+}
 
 val MetroRadius: Dp = 4.dp
 
@@ -70,7 +98,22 @@ fun metroTypography(): Typography = Typography(
     labelSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 0.6.sp),
 )
 
-fun metroColorScheme(dark: Boolean, amoled: Boolean = false): ColorScheme {
+fun Color.contrastOn(): Color {
+    // Relative luminance; threshold chosen so white text is used on mid/dark accents.
+    val l = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+    return if (l > 0.55f) Color(0xFF111111) else Color.White
+}
+
+private fun Color.mix(other: Color, amount: Float): Color = Color(
+    red = red + (other.red - red) * amount,
+    green = green + (other.green - green) * amount,
+    blue = blue + (other.blue - blue) * amount,
+    alpha = alpha,
+)
+
+fun metroColorScheme(dark: Boolean, amoled: Boolean = false, accent: MetroAccent = MetroAccent.Default): ColorScheme {
+    val a = accent.color
+    val onA = a.contrastOn()
     if (dark) {
         val bg = if (amoled) Color.Black else Color(0xFF0E0E0E)
         val surface = if (amoled) Color.Black else Color(0xFF0E0E0E)
@@ -79,11 +122,13 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false): ColorScheme {
         val container = if (amoled) Color(0xFF111111) else Color(0xFF1B1B1A)
         val high = if (amoled) Color(0xFF171717) else Color(0xFF232322)
         val highest = if (amoled) Color(0xFF1F1F1F) else Color(0xFF2C2C2A)
+        val primary = a.mix(Color.White, 0.18f) // slightly lifted for dark backgrounds
+        val onPrimary = primary.contrastOn()
         return darkColorScheme(
-            primary = AccentDark,
-            onPrimary = Color(0xFF3A0008),
-            primaryContainer = Color(0xFF7A0018),
-            onPrimaryContainer = Color(0xFFFFDADF),
+            primary = primary,
+            onPrimary = onPrimary,
+            primaryContainer = a.mix(Color.Black, 0.45f),
+            onPrimaryContainer = Color(0xFFF2F2F0),
             secondary = Color(0xFFB9B9B4),
             onSecondary = Color(0xFF1A1A1A),
             secondaryContainer = Color(0xFF2C2C2A),
@@ -91,32 +136,32 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false): ColorScheme {
             tertiary = Color(0xFFE9C46A),
             onTertiary = Color(0xFF3A2E00),
             background = bg,
-            onBackground = Color(0xFFEDEDEA),
+            onBackground = Color(0xFFF2F2F0),
             surface = surface,
-            onSurface = Color(0xFFEDEDEA),
+            onSurface = Color(0xFFF2F2F0),
             surfaceVariant = Color(0xFF262624),
-            onSurfaceVariant = Color(0xFFB9B9B4),
+            onSurfaceVariant = Color(0xFFCFCFCA),
             surfaceContainerLowest = lowest,
             surfaceContainerLow = low,
             surfaceContainer = container,
             surfaceContainerHigh = high,
             surfaceContainerHighest = highest,
             outline = Color(0xFF8A8A85),
-            outlineVariant = Color(0xFF343432),
+            outlineVariant = Color(0xFF3A3A38),
             error = Color(0xFFFFB4AB),
             onError = Color(0xFF690005),
             errorContainer = Color(0xFF93000A),
             onErrorContainer = Color(0xFFFFDAD6),
             inverseSurface = Color(0xFFEDEDEA),
             inverseOnSurface = Color(0xFF1A1A1A),
-            inversePrimary = AccentLight,
+            inversePrimary = a,
         )
     }
     return lightColorScheme(
-        primary = AccentLight,
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFFFDADF),
-        onPrimaryContainer = Color(0xFF400009),
+        primary = a,
+        onPrimary = onA,
+        primaryContainer = a.mix(Color.White, 0.82f),
+        onPrimaryContainer = Color(0xFF1A1A1A),
         secondary = Color(0xFF5B5B57),
         onSecondary = Color.White,
         secondaryContainer = Color(0xFFE1E1DD),
@@ -128,7 +173,7 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false): ColorScheme {
         surface = Color(0xFFF3F3F1),
         onSurface = Color(0xFF1A1A1A),
         surfaceVariant = Color(0xFFE4E4E0),
-        onSurfaceVariant = Color(0xFF5B5B57),
+        onSurfaceVariant = Color(0xFF4E4E4A),
         surfaceContainerLowest = Color(0xFFFFFFFF),
         surfaceContainerLow = Color(0xFFF7F7F5),
         surfaceContainer = Color(0xFFFFFFFF),
@@ -142,7 +187,7 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false): ColorScheme {
         onErrorContainer = Color(0xFF410002),
         inverseSurface = Color(0xFF1A1A1A),
         inverseOnSurface = Color(0xFFF3F3F1),
-        inversePrimary = AccentDark,
+        inversePrimary = a.mix(Color.White, 0.2f),
     )
 }
 

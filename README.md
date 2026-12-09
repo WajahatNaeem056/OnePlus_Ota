@@ -145,6 +145,7 @@ python3 tools/validate_catalog.py
 - [otaripper](https://github.com/syedinsaf/otaripper) by syedinsaf: OTA payload extraction.
 - `lpmake` (arm64) from [MIO-KITCHEN-SOURCE](https://github.com/ColdWindScholar/MIO-KITCHEN-SOURCE).
 - **Outfit** font by Rodrigo Fuenzalida, SIL Open Font License (bundled for the Metro UI).
+- Accent color palette values adapted from [DiscoLauncher](https://github.com/cherryhoax/DiscoLauncher) by @cherryhoax (MIT).
 - Chaquopy: Python on Android.
 
 Their licenses are bundled in the APK where required.

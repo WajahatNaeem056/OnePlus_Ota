@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                 c.isAppearanceLightStatusBars = !dark
                 c.isAppearanceLightNavigationBars = !dark
             }
-            val scheme = metroColorScheme(dark = dark, amoled = vm.themeMode == 3)
+            val scheme = metroColorScheme(dark = dark, amoled = vm.themeMode == 3, accent = vm.accent)
             MaterialTheme(
                 colorScheme = scheme,
                 typography = metroTypography(),
