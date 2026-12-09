@@ -297,6 +297,71 @@ fun SettingsTab(vm: OtaViewModel) {
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsHeader("Appearance")
+                SettingsCard {
+                    val cs = MaterialTheme.colorScheme
+                    // UI style dropdown
+                    var styleOpen by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().clickable { styleOpen = true }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("UI style", fontSize = 16.sp, maxLines = 1)
+                            Text(vm.uiStyle.label, fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                        }
+                        Box {
+                            Icon(if (styleOpen) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+                            DropdownMenu(expanded = styleOpen, onDismissRequest = { styleOpen = false },
+                                modifier = Modifier.width(180.dp), offset = DpOffset(0.dp, 8.dp),
+                                shape = RoundedCornerShape(4.dp), containerColor = cs.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, cs.outlineVariant), shadowElevation = 0.dp) {
+                                UiStyle.entries.forEach { opt ->
+                                    val on = opt == vm.uiStyle
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(RoundedCornerShape(4.dp))
+                                        .background(if (on) cs.primary else Color.Transparent)
+                                        .selectable(selected = on, role = Role.RadioButton) { styleOpen = false; vm.setUiStyle(opt.name) }
+                                        .heightIn(min = 38.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(opt.label, style = MaterialTheme.typography.bodyMedium, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (on) cs.onPrimary else cs.onSurface, modifier = Modifier.weight(1f))
+                                        if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.onPrimary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    // Font dropdown
+                    var fontOpen by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().clickable { fontOpen = true }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Font style", fontSize = 16.sp, maxLines = 1)
+                            Text(vm.font.label, fontSize = 13.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                        }
+                        Box {
+                            Icon(if (fontOpen) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+                            DropdownMenu(expanded = fontOpen, onDismissRequest = { fontOpen = false },
+                                modifier = Modifier.width(180.dp), offset = DpOffset(0.dp, 8.dp),
+                                shape = RoundedCornerShape(4.dp), containerColor = cs.surfaceContainerHigh,
+                                border = BorderStroke(1.dp, cs.outlineVariant), shadowElevation = 0.dp) {
+                                AppFont.entries.forEach { opt ->
+                                    val on = opt == vm.font
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(RoundedCornerShape(4.dp))
+                                        .background(if (on) cs.primary else Color.Transparent)
+                                        .selectable(selected = on, role = Role.RadioButton) { fontOpen = false; vm.setFont(opt.name) }
+                                        .heightIn(min = 38.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(opt.label, style = MaterialTheme.typography.bodyMedium, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (on) cs.onPrimary else cs.onSurface, modifier = Modifier.weight(1f))
+                                        if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.onPrimary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsHeader("Accent color")
                 MetroSurface(shape = RoundedCornerShape(4.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -419,7 +484,7 @@ private fun SettingsSwitchRow(icon: ImageVector, title: String, sub: String, che
             Text(title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        MetroSwitch(checked = checked, enabled = enabled)
     }
 }
 
@@ -757,7 +822,7 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
     Surface(onClick = { open = true }, modifier = Modifier.fillMaxWidth().metroTile(RoundedCornerShape(4.dp)), shape = RoundedCornerShape(4.dp),
         color = Color.Transparent) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Update version", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("Update version", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
             // The menu is anchored here so it opens under the value on the right.
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

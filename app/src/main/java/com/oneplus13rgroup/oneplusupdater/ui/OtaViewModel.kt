@@ -57,6 +57,16 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
     var accentName by mutableStateOf(prefs.getString("accent", MetroAccent.Default.name) ?: MetroAccent.Default.name)
         private set
     val accent: MetroAccent get() = MetroAccent.fromName(accentName)
+
+    /** UI style: Metro / Material3 / LiquidGlass. */
+    var uiStyleName by mutableStateOf(prefs.getString("ui_style", UiStyle.Default.name) ?: UiStyle.Default.name)
+        private set
+    val uiStyle: UiStyle get() = UiStyle.fromName(uiStyleName)
+
+    /** Font choice. */
+    var fontName by mutableStateOf(prefs.getString("font_style", AppFont.Default.name) ?: AppFont.Default.name)
+        private set
+    val font: AppFont get() = AppFont.fromName(fontName)
     /** Newer app release found on GitHub (shown as a popup on open); null = none or dismissed. */
     var appUpdate by mutableStateOf<AppUpdate?>(null)
         private set
@@ -89,6 +99,8 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun setTheme(mode: Int) { themeMode = mode; prefs.edit().putInt("theme", mode).apply() }
     fun setAccent(name: String) { accentName = name; prefs.edit().putString("accent", name).apply() }
+    fun setUiStyle(name: String) { uiStyleName = name; prefs.edit().putString("ui_style", name).apply() }
+    fun setFont(name: String) { fontName = name; prefs.edit().putString("font_style", name).apply() }
 
     var checkingApp by mutableStateOf(false)
         private set

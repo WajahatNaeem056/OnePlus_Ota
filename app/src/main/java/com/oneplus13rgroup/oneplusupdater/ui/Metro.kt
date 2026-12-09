@@ -5,11 +5,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
@@ -22,8 +25,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -76,32 +82,55 @@ enum class MetroAccent(val label: String, val color: Color) {
     }
 }
 
+enum class UiStyle(val label: String) {
+    Metro("Metro"),
+    Material3("Material 3"),
+    LiquidGlass("Liquid Glass");
+    companion object {
+        val Default = Metro
+        fun fromName(name: String?): UiStyle = entries.firstOrNull { it.name == name } ?: Default
+    }
+}
+
+val LocalUiStyle = compositionLocalOf { UiStyle.Default }
+
+enum class AppFont(val label: String, val family: FontFamily) {
+    Outfit("Outfit", FontFamily(Font(R.font.outfit))),
+    System("System", FontFamily.Default),
+    SansSerif("Sans Serif", FontFamily.SansSerif),
+    Serif("Serif", FontFamily.Serif),
+    Monospace("Monospace", FontFamily.Monospace);
+    companion object {
+        val Default = Outfit
+        fun fromName(name: String?): AppFont = entries.firstOrNull { it.name == name } ?: Default
+    }
+}
+
 val MetroRadius: Dp = 4.dp
 
-private val Outfit = FontFamily(Font(R.font.outfit))
-
-fun metroTypography(): Typography = Typography(
-    displayLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 54.sp, lineHeight = 58.sp, letterSpacing = (-1.2).sp),
-    displayMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-1).sp),
-    displaySmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.8).sp),
-    headlineLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.7).sp),
-    headlineMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp),
-    headlineSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp),
-    titleLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 25.sp),
-    titleMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp),
-    titleSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp),
-    bodyLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp),
-    labelLarge = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = 0.2.sp),
-    labelMedium = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.9.sp),
-    labelSmall = TextStyle(fontFamily = Outfit, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 0.6.sp),
+fun metroTypography(font: AppFont = AppFont.Default): Typography = Typography(
+    displayLarge = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, fontSize = 54.sp, lineHeight = 58.sp, letterSpacing = (-1.2).sp),
+    displayMedium = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-1).sp),
+    displaySmall = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.8).sp),
+    headlineLarge = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.7).sp),
+    headlineMedium = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.5).sp),
+    headlineSmall = TextStyle(fontFamily = font.family, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp),
+    titleLarge = TextStyle(fontFamily = font.family, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 25.sp),
+    titleMedium = TextStyle(fontFamily = font.family, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp),
+    titleSmall = TextStyle(fontFamily = font.family, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp),
+    bodyLarge = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
+    bodyMedium = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 17.sp),
+    labelLarge = TextStyle(fontFamily = font.family, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = 0.2.sp),
+    labelMedium = TextStyle(fontFamily = font.family, fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.9.sp),
+    labelSmall = TextStyle(fontFamily = font.family, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 0.6.sp),
 )
+
+private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
 fun Color.contrastOn(): Color {
     // Relative luminance; threshold chosen so white text is used on mid/dark accents.
-    val l = 0.2126f * red + 0.7152f * green + 0.0722f * blue
-    return if (l > 0.55f) Color(0xFF111111) else Color.White
+    return if (luminance() > 0.55f) Color(0xFF111111) else Color.White
 }
 
 private fun Color.mix(other: Color, amount: Float): Color = Color(
@@ -111,9 +140,21 @@ private fun Color.mix(other: Color, amount: Float): Color = Color(
     alpha = alpha,
 )
 
+/** Darken/lighten an accent so it stays readable as text on the given background. */
+private fun Color.readableOn(bg: Color): Color {
+    var c = this
+    if (bg.luminance() > 0.5f) {
+        var i = 0
+        while (c.luminance() > 0.42f && i < 10) { c = c.mix(Color.Black, 0.15f); i++ }
+    } else {
+        var i = 0
+        while (c.luminance() < 0.30f && i < 10) { c = c.mix(Color.White, 0.15f); i++ }
+    }
+    return c
+}
+
 fun metroColorScheme(dark: Boolean, amoled: Boolean = false, accent: MetroAccent = MetroAccent.Default): ColorScheme {
     val a = accent.color
-    val onA = a.contrastOn()
     if (dark) {
         val bg = if (amoled) Color.Black else Color(0xFF0E0E0E)
         val surface = if (amoled) Color.Black else Color(0xFF0E0E0E)
@@ -122,7 +163,7 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false, accent: MetroAccent
         val container = if (amoled) Color(0xFF111111) else Color(0xFF1B1B1A)
         val high = if (amoled) Color(0xFF171717) else Color(0xFF232322)
         val highest = if (amoled) Color(0xFF1F1F1F) else Color(0xFF2C2C2A)
-        val primary = a.mix(Color.White, 0.18f) // slightly lifted for dark backgrounds
+        val primary = a.readableOn(bg) // readable as text on dark surfaces
         val onPrimary = primary.contrastOn()
         return darkColorScheme(
             primary = primary,
@@ -157,9 +198,11 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false, accent: MetroAccent
             inversePrimary = a,
         )
     }
+    val bg = Color(0xFFF3F3F1)
+    val primary = a.readableOn(bg) // readable as text on light surfaces
     return lightColorScheme(
-        primary = a,
-        onPrimary = onA,
+        primary = primary,
+        onPrimary = primary.contrastOn(),
         primaryContainer = a.mix(Color.White, 0.82f),
         onPrimaryContainer = Color(0xFF1A1A1A),
         secondary = Color(0xFF5B5B57),
@@ -168,9 +211,9 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false, accent: MetroAccent
         onSecondaryContainer = Color(0xFF1A1A1A),
         tertiary = Color(0xFF8A5A00),
         onTertiary = Color.White,
-        background = Color(0xFFF3F3F1),
+        background = bg,
         onBackground = Color(0xFF1A1A1A),
-        surface = Color(0xFFF3F3F1),
+        surface = bg,
         onSurface = Color(0xFF1A1A1A),
         surfaceVariant = Color(0xFFE4E4E0),
         onSurfaceVariant = Color(0xFF4E4E4A),
@@ -187,7 +230,7 @@ fun metroColorScheme(dark: Boolean, amoled: Boolean = false, accent: MetroAccent
         onErrorContainer = Color(0xFF410002),
         inverseSurface = Color(0xFF1A1A1A),
         inverseOnSurface = Color(0xFFF3F3F1),
-        inversePrimary = a.mix(Color.White, 0.2f),
+        inversePrimary = a.readableOn(Color(0xFF1A1A1A)),
     )
 }
 
@@ -269,6 +312,34 @@ fun MetroSurface(
     content: @Composable () -> Unit,
 ) {
     val t = metroTokens()
+    val style = LocalUiStyle.current
+    if (style == UiStyle.Material3) {
+        Surface(
+            modifier = modifier,
+            shape = RoundedCornerShape(16.dp),
+            color = if (accent) t.accent else MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = if (accent) t.onAccent else t.ink,
+            tonalElevation = if (accent) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
+        ) { content() }
+        return
+    }
+    if (style == UiStyle.LiquidGlass) {
+        GlassSurface(
+            modifier = modifier,
+            shape = RoundedCornerShape(24.dp),
+        ) {
+            Box(
+                Modifier
+                    .background(if (accent) t.accent.copy(alpha = 0.85f) else Color.Transparent)
+            ) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalContentColor provides if (accent) t.onAccent else t.ink
+                ) { content() }
+            }
+        }
+        return
+    }
     Surface(
         modifier = modifier,
         shape = shape,
@@ -280,6 +351,41 @@ fun MetroSurface(
     ) { content() }
 }
 
+/** Metro-styled switch (square thumb, accent track) for readability in all modes. */
+@Composable
+fun MetroSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    val track = if (checked) cs.primary else cs.surfaceContainerHighest
+    val border = if (checked) cs.primary else cs.outline
+    val thumb = if (checked) cs.onPrimary else cs.onSurfaceVariant
+    val shape = RoundedCornerShape(2.dp)
+    val toggle = if (onCheckedChange != null) {
+        modifier.clickable(enabled = enabled) { onCheckedChange(!checked) }
+    } else modifier
+    Box(
+        toggle
+            .size(width = 44.dp, height = 24.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .clip(shape)
+            .background(track)
+            .border(1.dp, border, shape)
+            .padding(3.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .size(16.dp)
+                .clip(RoundedCornerShape(1.dp))
+                .background(thumb)
+        )
+    }
+}
+
 /** A flat Metro card whose content is stacked vertically. */
 @Composable
 fun MetroCard(
@@ -288,6 +394,32 @@ fun MetroCard(
     accent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val style = LocalUiStyle.current
+    if (style == UiStyle.Material3) {
+        androidx.compose.material3.Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = androidx.compose.material3.CardDefaults.cardColors(
+                containerColor = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            ),
+        ) { Column(content = content) }
+        return
+    }
+    if (style == UiStyle.LiquidGlass) {
+        GlassCard(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+            if (accent) {
+                Box(Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
+                        Column(content = content)
+                    }
+                }
+            } else {
+                Column(content = content)
+            }
+        }
+        return
+    }
     MetroSurface(modifier, shape, accent) {
         Column(content = content)
     }

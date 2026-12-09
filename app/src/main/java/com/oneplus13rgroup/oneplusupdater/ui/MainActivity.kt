@@ -58,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -124,12 +125,16 @@ class MainActivity : ComponentActivity() {
             val scheme = metroColorScheme(dark = dark, amoled = vm.themeMode == 3, accent = vm.accent)
             MaterialTheme(
                 colorScheme = scheme,
-                typography = metroTypography(),
-                shapes = metroShapes(),
+                typography = metroTypography(vm.font),
+                shapes = if (vm.uiStyle == UiStyle.Material3) androidx.compose.material3.Shapes() else metroShapes(),
             ) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    Root(vm)
+                CompositionLocalProvider(LocalUiStyle provides vm.uiStyle) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        if (vm.uiStyle == UiStyle.LiquidGlass) LiquidGlassBackdrop(Modifier.fillMaxSize())
+                        Root(vm)
+                    }
                 }
+            }
                 if (showBgPrompt) AlertDialog(
                     shape = RoundedCornerShape(4.dp),
                     onDismissRequest = { closeBgPrompt(false) },

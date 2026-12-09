@@ -86,8 +86,13 @@ object LocalEngine {
 
     /** Deletes EVERYTHING in the workspace (bloat cache, finished builds, imported files and leftovers). */
     fun clearWorkspace(ctx: Context) {
-        if (_ui.value.busy) return
-        workspace(ctx).listFiles()?.forEach { it.deleteRecursively() }
+        if (_ui.value.phase == Phase.Running) return
+        val ws = workspace(ctx)
+        runCatching { ws.deleteRecursively() }
+        runCatching { ws.mkdirs() }
+        // Also clear legacy/alternate cache dirs that may hold leftovers.
+        runCatching { ctx.cacheDir.resolve("local").deleteRecursively() }
+        runCatching { ctx.externalCacheDir?.resolve("local")?.deleteRecursively() }
         _stepLogs.value = emptyMap()
         _ui.value = Ui()
     }
