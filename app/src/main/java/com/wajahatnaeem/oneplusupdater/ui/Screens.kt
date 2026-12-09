@@ -87,6 +87,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import com.wajahatnaeem.oneplusupdater.data.ChangelogPage
 import androidx.compose.runtime.setValue
+import android.widget.Toast
+import androidx.compose.material3.AssistChip
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.wajahatnaeem.oneplusupdater.data.ChangelogTranslator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -642,6 +647,42 @@ private fun FoldCard(title: String, content: @Composable () -> Unit) {
     }
 }
 
+/** Changelog text; when it contains Chinese a small chip at the top right translates it to English and back. */
+@Composable
+private fun TranslatableChangelog(text: String) {
+    val canTranslate = remember(text) { ChangelogTranslator.hasChinese(text) }
+    var translated by remember(text) { mutableStateOf<String?>(null) }
+    var showEnglish by remember(text) { mutableStateOf(false) }
+    var busy by remember(text) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    Column {
+        if (canTranslate) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.End) {
+            AssistChip(
+                onClick = {
+                    if (busy) return@AssistChip
+                    if (showEnglish) { showEnglish = false; return@AssistChip }
+                    if (translated != null) { showEnglish = true; return@AssistChip }
+                    busy = true
+                    scope.launch {
+                        ChangelogTranslator.toEnglish(text)
+                            .onSuccess { translated = it; showEnglish = true }
+                            .onFailure { Toast.makeText(ctx, "Couldn't translate. Check the connection.", Toast.LENGTH_SHORT).show() }
+                        busy = false
+                    }
+                },
+                label = { Text(if (showEnglish) "Show original" else if (busy) "Translating…" else "Translate to English") },
+                leadingIcon = {
+                    if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Icon(if (showEnglish) AppIcons.Undo else AppIcons.Translate, null, Modifier.size(18.dp))
+                },
+                shape = RoundedCornerShape(50),
+            )
+        }
+        ChangelogBody(if (showEnglish) translated ?: text else text)
+    }
+}
+
 /** Official changelog of a build: the page is loaded the first time the card is opened. */
 @Composable
 private fun OfficialChangelog(url: String) {
@@ -650,7 +691,7 @@ private fun OfficialChangelog(url: String) {
         val res = page
         when {
             res == null -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            res.isSuccess -> ChangelogBody(res.getOrThrow())
+            res.isSuccess -> TranslatableChangelog(res.getOrThrow())
             else -> Text("Couldn't load the changelog. Check the connection and open this card again.", color = MaterialTheme.colorScheme.error)
         }
     }
@@ -748,7 +789,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                     }
                     // Official changelog page is read and shown here; the backup server text is the fallback.
                     val clUrl = r.pkg.changelogUrl
-                    if (clUrl != null) OfficialChangelog(clUrl) else r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
+                    if (clUrl != null) OfficialChangelog(clUrl) else r.pkg.changelog?.let { cl -> FoldCard("Changelog") { TranslatableChangelog(cl) } }
                     if (r.notes.isNotEmpty()) FoldCard("Source log") {
                         Text(r.notes.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
