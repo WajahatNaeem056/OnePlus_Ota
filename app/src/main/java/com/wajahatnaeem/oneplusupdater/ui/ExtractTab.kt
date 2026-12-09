@@ -267,8 +267,8 @@ private fun OutputCard() {
 /** Link / local zip switch shown at the top of the source card. */
 @Composable
 private fun SourceToggle(link: Boolean, onChange: (Boolean) -> Unit) {
-    Surface(shape = RoundedCornerShape(30.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Surface(shape = RoundedCornerShape(99.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.fillMaxWidth().padding(3.dp)) {
             SourceOption("From link", link) { onChange(true) }
             SourceOption("From local zip", !link) { onChange(false) }
         }
@@ -279,12 +279,12 @@ private fun SourceToggle(link: Boolean, onChange: (Boolean) -> Unit) {
 private fun RowScope.SourceOption(name: String, selected: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(
-        Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
+        Modifier.weight(1f).clip(RoundedCornerShape(99.dp))
             .background(if (selected) cs.secondaryContainer else Color.Transparent)
-            .clickable(onClick = onClick).padding(vertical = 10.dp),
+            .clickable(onClick = onClick).padding(vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(name, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        Text(name, maxLines = 1, fontSize = 14.sp, fontWeight = FontWeight.Medium,
             color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant)
     }
 }
