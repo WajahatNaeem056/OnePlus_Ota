@@ -146,7 +146,7 @@ python3 tools/validate_catalog.py
 - `lpmake` (arm64) from [MIO-KITCHEN-SOURCE](https://github.com/ColdWindScholar/MIO-KITCHEN-SOURCE).
 - **Outfit** font by Rodrigo Fuenzalida, SIL Open Font License (bundled for the Metro UI).
 - Accent color palette values adapted from [DiscoLauncher](https://github.com/cherryhoax/DiscoLauncher) by @cherryhoax (MIT).
-- Liquid Glass style uses concepts/library reference from [Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) by QWEA0 (MIT).
+- Liquid Glass visual style inspired by [Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android) by QWEA0 (MIT).
 - Chaquopy: Python on Android.
 
 Their licenses are bundled in the APK where required.

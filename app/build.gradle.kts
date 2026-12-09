@@ -102,7 +102,9 @@ dependencies {
     implementation("org.brotli:dec:0.1.2")
     implementation("org.tukaani:xz:1.12")
 
-    // Liquid Glass UI style (MIT, QWEA0/Liquid-Glass-Android)
+    testImplementation("junit:junit:4.13.2")
+}
+-Glass-Android)
     implementation("com.github.QWEA0:liquidglass:v2.0.11")
 
     testImplementation("junit:junit:4.13.2")
