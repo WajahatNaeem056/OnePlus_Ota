@@ -110,6 +110,10 @@
     <string name="source_header">OTA source</string>
     <string name="source_link">Link</string>
     <string name="storage_header">Storage</string>
+    <string name="storage_workspace">Workspace</string>
+    <string name="storage_bloat">Bloat cache</string>
+    <string name="storage_builds">Finished builds</string>
+    <string name="storage_imported">Imported files</string>
     <string name="tab_build">Build</string>
     <string name="step_bloat">Preparing bloat files</string>
     <string name="step_ota_link">Downloading OTA</string>
@@ -118,7 +122,7 @@
     <string name="step_extract">Extracting images</string>
     <string name="step_package">Packaging &amp; SHA-256</string>
     <string name="step_no_details">No details yet.</string>
-    <string name="workspace_hint">The bloat cache is kept on purpose so it is not downloaded again for every build. Clear Workspace removes everything, including finished builds; save them to Downloads first.</string>
+    <string name="workspace_hint">The bloat cache is kept on purpose so it is not downloaded again for every build. Clear Workspace removes everything, including finished builds and imported files; save them to Downloads first.</string>
     <string name="clear_log">Clear log</string>
     <string name="detect_header">Automatic</string>
     <string name="detect_device">Detect My Device</string>

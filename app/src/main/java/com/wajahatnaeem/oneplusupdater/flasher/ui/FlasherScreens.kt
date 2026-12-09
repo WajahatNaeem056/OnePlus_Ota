@@ -65,7 +65,7 @@ import java.io.File
 
 // ───────────────────────── Navigation state (embedded in OnePlus Updater) ─────────────────────────
 
-internal enum class Push { None, Kind, Region }
+internal enum class Push { None, Kind, Region, Storage }
 
 /** Flasher Builder's own screen state; kept when the tab changes. */
 class FlasherNav {
@@ -140,6 +140,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
                 exit = slideOutHorizontally(targetOffsetX = { it }),
             ) {
                 AppMaterial(appScheme, appType) { when (nav.push) {
+                    Push.Storage -> StorageScreen(vm, onBack = { nav.push = Push.None })
                     Push.Kind -> OptionPushScreen(
                         title = stringResource(R.string.field_kind),
                         options = vm.currentDevice?.types?.map { it.kind }.orEmpty(),
@@ -400,10 +401,9 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
     var freeGb by remember { mutableStateOf(0.0) }
     var totalGb by remember { mutableStateOf(0.0) }
     var wsBytes by remember { mutableStateOf(0L) }
-    var askClear by remember { mutableStateOf(false) }
     var probes by remember { mutableStateOf<List<NativeTools.Probe>?>(null) }
     // Re-read after every build/phase change and after clearing.
-    LaunchedEffect(ui.phase, vm.otaFile, vm.baseFile, vm.images.size) {
+    LaunchedEffect(ui.phase, vm.otaFile, vm.baseFile, vm.images.size, nav.push) {
         withContext(Dispatchers.IO) {
             freeGb = LocalEngine.freeBytes(ctx) / 1e9
             totalGb = android.os.StatFs(LocalEngine.workspace(ctx).path).totalBytes / 1e9
@@ -519,7 +519,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
         }
         M3Divider()
         M3Row(stringResource(R.string.clear_workspace_action), sizeLabel(wsBytes) + " used", FlasherIcons.DeleteSweep,
-            onClick = { if (!ui.busy && wsBytes > 0) askClear = true }, chevron = true)
+            onClick = { nav.push = Push.Storage }, chevron = true)
     }
     Text(stringResource(R.string.local_hint), modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
 
@@ -548,25 +548,6 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
         Icon(FlasherIcons.Play, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.start_build))
     }
     Spacer(Modifier.height(40.dp))
-
-    if (askClear) AlertDialog(
-        onDismissRequest = { askClear = false },
-        title = { Text(stringResource(R.string.clear_workspace_action)) },
-        text = { Text(stringResource(R.string.workspace_hint)) },
-        confirmButton = {
-            TextButton(onClick = {
-                askClear = false
-                scope.launch {
-                    // Delete on IO (can be many GB), then refresh the Compose state on the main thread.
-                    withContext(Dispatchers.IO) { LocalEngine.clearWorkspace(ctx) }
-                    vm.refreshStaged()
-                    wsBytes = withContext(Dispatchers.IO) { LocalEngine.workspaceBytes(ctx) }
-                    freeGb = withContext(Dispatchers.IO) { LocalEngine.freeBytes(ctx) / 1e9 }
-                }
-            }) { Text(stringResource(R.string.clear_workspace_action), color = cs.error) }
-        },
-        dismissButton = { TextButton(onClick = { askClear = false }) { Text("Cancel") } },
-    )
 }
 
 @Composable
@@ -710,6 +691,73 @@ private fun OptionPushScreen(
             }
         }
     }
+}
+
+@Composable
+private fun StorageSizeRow(title: String, bytes: Long) {
+    M3Row(title, trailing = {
+        Text(sizeLabel(bytes), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    })
+}
+
+@Composable
+private fun StorageScreen(vm: MainViewModel, onBack: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ui by vm.ui.collectAsState()
+    var usage by remember { mutableStateOf(LocalEngine.WorkspaceUsage(0L, 0L, 0L, 0L)) }
+    var askClear by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.phase) { usage = withContext(Dispatchers.IO) { LocalEngine.workspaceUsage(ctx) } }
+
+    Box(Modifier.fillMaxSize().background(cs.surface)) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+            Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.primary) }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                LargeTitle(stringResource(R.string.storage_header))
+                M3Card {
+                    StorageSizeRow(stringResource(R.string.storage_workspace), usage.total)
+                    M3Divider()
+                    StorageSizeRow(stringResource(R.string.storage_bloat), usage.bloat)
+                    M3Divider()
+                    StorageSizeRow(stringResource(R.string.storage_builds), usage.builds)
+                    M3Divider()
+                    StorageSizeRow(stringResource(R.string.storage_imported), usage.imported)
+                    M3Divider()
+                    M3Row(
+                        stringResource(R.string.clear_workspace_action), titleColor = cs.error,
+                        onClick = { if (!ui.busy && usage.total > 0) askClear = true },
+                    )
+                }
+                Text(
+                    stringResource(R.string.workspace_hint),
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp),
+                    style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(40.dp))
+            }
+        }
+    }
+
+    if (askClear) AlertDialog(
+        onDismissRequest = { askClear = false },
+        title = { Text(stringResource(R.string.clear_workspace_action)) },
+        text = { Text(stringResource(R.string.workspace_hint)) },
+        confirmButton = {
+            TextButton(onClick = {
+                askClear = false
+                scope.launch {
+                    // Delete on IO (can be many GB), then refresh the Compose state on the main thread.
+                    withContext(Dispatchers.IO) { LocalEngine.clearWorkspace(ctx) }
+                    vm.refreshStaged()
+                    usage = withContext(Dispatchers.IO) { LocalEngine.workspaceUsage(ctx) }
+                }
+            }) { Text(stringResource(R.string.clear_workspace_action), color = cs.error) }
+        },
+        dismissButton = { TextButton(onClick = { askClear = false }) { Text("Cancel") } },
+    )
 }
 
 /** Re-applies the app's own Material 3 theme inside FlasherTheme (same trick as FlasherPage). */
