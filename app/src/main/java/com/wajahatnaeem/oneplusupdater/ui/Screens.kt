@@ -80,6 +80,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import kotlinx.coroutines.delay
 import com.wajahatnaeem.oneplusupdater.background.UpdateScheduler
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import com.wajahatnaeem.oneplusupdater.data.ChangelogPage
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -616,6 +618,20 @@ private fun FoldCard(title: String, content: @Composable () -> Unit) {
     }
 }
 
+/** Official changelog of a build: the page is loaded the first time the card is opened. */
+@Composable
+private fun OfficialChangelog(url: String) {
+    FoldCard("Changelog") {
+        val page by produceState<Result<String>?>(null, url) { value = ChangelogPage.load(url) }
+        val res = page
+        when {
+            res == null -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            res.isSuccess -> ChangelogBody(res.getOrThrow())
+            else -> Text("Couldn't load the changelog. Check the connection and open this card again.", color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
 internal enum class UpdateState { UpToDate, Available, Unknown }
 
 /** First number group of a version like CPH2691_17.0.0.105(EX01C30P01) -> [17, 0, 0, 105]. The "(EX01...)" tail is ignored. */
@@ -706,13 +722,9 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = cardColors) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
                     }
-                    if (r.pkg.changelogUrl == null) r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
-                    // Official changelog page, opens in the browser.
-                    r.pkg.changelogUrl?.let { u ->
-                        OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Open official changelog")
-                        }
-                    }
+                    // Official changelog page is read and shown here; the backup server text is the fallback.
+                    val clUrl = r.pkg.changelogUrl
+                    if (clUrl != null) OfficialChangelog(clUrl) else r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
                     if (r.notes.isNotEmpty()) FoldCard("Source log") {
                         Text(r.notes.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -807,11 +819,7 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                             r.securityPatch?.let { Chip("Patch $it") }
                             vm.arbText[r.version]?.let { Chip(it) }
                         }
-                        r.changelogUrl?.let { u ->
-                            OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Open official changelog")
-                            }
-                        }
+                        r.changelogUrl?.let { OfficialChangelog(it) }
                         if (dl.isFor(pkg)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, dl) }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
