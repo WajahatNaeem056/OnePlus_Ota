@@ -72,6 +72,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -613,6 +615,14 @@ internal fun ChangelogBody(text: String) {
     }
 }
 
+/** Makes a child [by] wider on each side than the space its parent gives it. */
+private fun Modifier.wider(by: Dp): Modifier = layout { m, c ->
+    val px = by.roundToPx()
+    val w = c.maxWidth + 2 * px
+    val p = m.measure(c.copy(minWidth = w, maxWidth = w))
+    layout(c.maxWidth, p.height) { p.place(-px, 0) }
+}
+
 /** Card with a title row + chevron; the body shows only when opened. */
 @Composable
 private fun FoldCard(title: String, content: @Composable () -> Unit) {
@@ -620,14 +630,14 @@ private fun FoldCard(title: String, content: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerHigh)
         .border(BorderStroke(0.5.dp, cs.outlineVariant.copy(alpha = 0.5f)), RoundedCornerShape(22.dp)).animateContentSize()) {
-        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp),
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp), tint = if (open) cs.primary else cs.onSurfaceVariant)
         }
         if (open) {
-            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = cs.outlineVariant.copy(alpha = 0.4f))
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp)) { content() }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = cs.outlineVariant.copy(alpha = 0.4f))
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 18.dp)) { content() }
         }
     }
 }
@@ -845,7 +855,7 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                                 Text("Copy")
                             }
                         }
-                        r.changelogUrl?.let { OfficialChangelog(it) }
+                        r.changelogUrl?.let { Box(Modifier.wider(12.dp)) { OfficialChangelog(it) } }
                     }
                 }
             }
