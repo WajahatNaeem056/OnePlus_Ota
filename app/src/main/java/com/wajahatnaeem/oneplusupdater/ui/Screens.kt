@@ -707,8 +707,8 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { LinkSection(vm, r.pkg, other, ctx) }
                     }
                     r.pkg.changelog?.let { cl -> FoldCard("Changelog") { ChangelogBody(cl) } }
-                    // Official changelog page is mostly Chinese, so only CN builds get the button. IN/EU/Global use the backup-server changelog above.
-                    r.pkg.changelogUrl?.takeIf { isCn }?.let { u ->
+                    // Official changelog page, opens in the browser.
+                    r.pkg.changelogUrl?.let { u ->
                         OutlinedButton(onClick = { LinkTools.openWith(ctx, u) }, modifier = Modifier.fillMaxWidth()) {
                             Text("Open official changelog")
                         }
