@@ -148,7 +148,7 @@ fun FlasherOverlays(vm: MainViewModel, nav: FlasherNav, visible: Boolean, dark: 
                     Push.Region -> OptionPushScreen(
                         title = stringResource(R.string.field_region),
                         options = vm.currentType?.regions?.map { it.region }.orEmpty(),
-                        current = vm.form.region, showCode = true,
+                        current = vm.form.region,
                         labelFor = { regionLabel(it) }, onBack = { nav.push = Push.None },
                     ) { vm.selectRegion(it); nav.push = Push.None }
                     Push.None -> {}
