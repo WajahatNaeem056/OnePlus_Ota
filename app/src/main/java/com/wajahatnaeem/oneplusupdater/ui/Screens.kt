@@ -52,6 +52,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
@@ -71,6 +72,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -598,8 +600,15 @@ internal fun ChangelogBody(text: String) {
             val isTitle = raw.startsWith("#") || (line.length <= 40 && line.last() !in ".:;,!" &&
                 !line.startsWith("•") && !line.startsWith("-") && next != null)
             if (isTitle) Text(line, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = if (i > 0) 10.dp else 0.dp))
-            else Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                modifier = Modifier.padding(top = if (i > 0) 12.dp else 0.dp, bottom = 2.dp))
+            else {
+                val bullet = line.startsWith("•") || line.startsWith("-") || line.startsWith("*")
+                if (bullet) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(line.trimStart('•', '-', '*', ' '), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                } else Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -608,13 +617,18 @@ internal fun ChangelogBody(text: String) {
 @Composable
 private fun FoldCard(title: String, content: @Composable () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 18.dp),
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerHigh)
+        .border(BorderStroke(0.5.dp, cs.outlineVariant.copy(alpha = 0.5f)), RoundedCornerShape(22.dp)).animateContentSize()) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp))
+            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp), tint = if (open) cs.primary else cs.onSurfaceVariant)
         }
-        if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 18.dp)) { content() }
+        if (open) {
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = cs.outlineVariant.copy(alpha = 0.4f))
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 18.dp)) { content() }
+        }
     }
 }
 
@@ -819,7 +833,6 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                             r.securityPatch?.let { Chip("Patch $it") }
                             vm.arbText[r.version]?.let { Chip(it) }
                         }
-                        r.changelogUrl?.let { OfficialChangelog(it) }
                         if (dl.isFor(pkg)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { DownloadBody(vm, dl) }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -832,6 +845,7 @@ internal fun OldBuildsCard(vm: OtaViewModel, builds: List<DanielRelease>, select
                                 Text("Copy")
                             }
                         }
+                        r.changelogUrl?.let { OfficialChangelog(it) }
                     }
                 }
             }
