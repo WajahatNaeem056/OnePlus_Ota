@@ -104,8 +104,3 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
--Glass-Android)
-    implementation("com.github.QWEA0:liquidglass:v2.0.11")
-
-    testImplementation("junit:junit:4.13.2")
-}
