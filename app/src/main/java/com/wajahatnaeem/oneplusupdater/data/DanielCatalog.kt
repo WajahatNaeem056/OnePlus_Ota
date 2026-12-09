@@ -17,6 +17,8 @@ data class DanielRelease(
     val md5: String?,
     /** Daniel's region label (CN, IN, GLO, EU, ...). */
     val region: String? = null,
+    /** Official changelog page of this build (API field changelog_url). */
+    val changelogUrl: String? = null,
 ) {
     /** Android major taken from the build name: CPH2691_16.0.10.600(EX01) -> 16. */
     val android: Int? get() = Regex("_(\\d+)\\.").find(version)?.groupValues?.get(1)?.toIntOrNull()
@@ -25,6 +27,7 @@ data class DanielRelease(
         version = version, otaVersion = otaVersion, url = url, sizeBytes = sizeBytes, md5 = md5,
         fileName = (otaVersion ?: version).replace(Regex("[^A-Za-z0-9._-]"), "_") + ".zip",
         changelog = null, isFull = true, source = SourceType.ARCHIVE, securityPatch = securityPatch,
+        changelogUrl = changelogUrl,
     )
 }
 
@@ -72,6 +75,7 @@ class DanielCatalog(private val http: OkHttpClient) {
                 version = version, otaVersion = str("ota_version"), url = url,
                 securityPatch = str("security_patch"), builtAt = str("build_timestamp").orEmpty(),
                 sizeBytes = o.optLong("size", 0L), md5 = str("md5"), region = str("region"),
+                changelogUrl = str("changelog_url"),
             )
         }
         // Newest first; the same build listed twice is kept once.
