@@ -34,4 +34,4 @@
 
 # Flasher Builder: the Python backend calls LogSink.onLine() by name through Chaquopy.
 -keep class com.chaquo.python.** { *; }
--keep class com.wajahatnaeem.oneplusupdater.flasher.data.LogSink { *; }
+-keep class com.oneplus13rgroup.oneplusupdater.flasher.data.LogSink { *; }
