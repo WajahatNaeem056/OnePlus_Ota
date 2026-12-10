@@ -676,6 +676,7 @@ internal fun ChangelogBody(text: String) {
             val isTitle = raw.startsWith("#") || (line.length <= 40 && line.last() !in ".:;,!" &&
                 !line.startsWith("•") && !line.startsWith("-") && next != null)
             if (isTitle) Text(line, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = if (i > 0) 10.dp else 0.dp))
             else Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -689,8 +690,10 @@ private fun FoldCard(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().metroTile(RoundedCornerShape(4.dp))) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 18.dp)) { content() }
     }
@@ -803,8 +806,8 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                 MetroCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(4.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(if (r is CheckResult.NoPackage) "No full package found" else "All sources failed",
-                            style = MaterialTheme.typography.titleMedium)
-                        notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        notes.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         OutlinedButton(onClick = vm::copyRawResponse, shape = RoundedCornerShape(4.dp)) { Text("Copy raw server response") }
                     }
                 }
