@@ -296,8 +296,8 @@ private fun RowScope.BarItem(index: Int, selected: Int, icon: ImageVector, label
 }
 
 /** Jerry Manager look: neutral grey surfaces with a light blue accent. Fixed colours, no wallpaper (Monet) tinting. */
-private val AccentDark = Color(0xFF8AB4FF)
-private val OnAccentDark = Color(0xFF0B1B33)
+private val AccentDark = Color(0xFFA3BDE6)
+private val OnAccentDark = Color(0xFF0E1F38)
 private val AccentLight = Color(0xFF1E78EE)
 
 private fun appColorScheme(dark: Boolean, amoled: Boolean): ColorScheme {
@@ -319,9 +319,9 @@ private fun appColorScheme(dark: Boolean, amoled: Boolean): ColorScheme {
     val base = darkColorScheme(
         primary = AccentDark, onPrimary = OnAccentDark,
         primaryContainer = Color(0xFF313C4F), onPrimaryContainer = Color(0xFFCFE0FF),
-        secondary = Color(0xFFA9C9FF), onSecondary = OnAccentDark,
+        secondary = Color(0xFFA3BDE6), onSecondary = OnAccentDark,
         secondaryContainer = AccentDark, onSecondaryContainer = OnAccentDark,
-        tertiary = Color(0xFFA9C9FF), onTertiary = OnAccentDark,
+        tertiary = Color(0xFFA3BDE6), onTertiary = OnAccentDark,
         background = Color(0xFF121212), onBackground = Color(0xFFF5F5F5),
         surface = Color(0xFF121212), onSurface = Color(0xFFF5F5F5),
         surfaceVariant = Color(0xFF252525), onSurfaceVariant = Color(0xFFA0A0A0),
