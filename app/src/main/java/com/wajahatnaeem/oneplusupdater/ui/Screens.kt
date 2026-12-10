@@ -571,8 +571,13 @@ private fun LinkSection(vm: OtaViewModel, pkg: OtaPackage, other: Boolean, ctx: 
             modifier = Modifier.weight(1f)
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp))
+        // Dark theme: neutral dark button with soft white content, so Copy doesn't compete with the blue Download button.
+        val copyColors = if (MaterialTheme.colorScheme.background.luminance() < 0.5f)
+            androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                containerColor = Color(0xFF2E2E2E), contentColor = Color(0xFFE6E6E6))
+        else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors()
         FilledTonalButton(onClick = { vm.copyFreshLink(pkg, other) { LinkTools.copy(ctx, "Fresh link", it) } },
-            enabled = status != LinkStatus.Checking, shape = RoundedCornerShape(20.dp),
+            enabled = status != LinkStatus.Checking, shape = RoundedCornerShape(20.dp), colors = copyColors,
             contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.height(48.dp)) {
             Icon(AppIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
             Text(if (status == LinkStatus.Checking) "…" else "Copy")

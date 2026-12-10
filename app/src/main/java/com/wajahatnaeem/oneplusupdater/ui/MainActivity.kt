@@ -296,7 +296,7 @@ private fun RowScope.BarItem(index: Int, selected: Int, icon: ImageVector, label
 }
 
 /** App colour scheme: neutral grey surfaces with a soft blue accent. Fixed colours, no wallpaper (Monet) tinting. */
-private val AccentDark = Color(0xFFA8C7FA)
+private val AccentDark = Color(0xFFB5C7ED)
 private val OnAccentDark = Color(0xFF062E6F)
 private val AccentLight = Color(0xFF1A73E8)
 
@@ -319,7 +319,7 @@ private fun appColorScheme(dark: Boolean, amoled: Boolean): ColorScheme {
     val base = darkColorScheme(
         primary = AccentDark, onPrimary = OnAccentDark,
         primaryContainer = Color(0xFF313C4F), onPrimaryContainer = Color(0xFFCFE0FF),
-        secondary = Color(0xFFA8C7FA), onSecondary = OnAccentDark,
+        secondary = AccentDark, onSecondary = OnAccentDark,
         secondaryContainer = AccentDark, onSecondaryContainer = OnAccentDark,
         tertiary = AccentDark, onTertiary = OnAccentDark,
         background = Color(0xFF121212), onBackground = Color(0xFFF5F5F5),

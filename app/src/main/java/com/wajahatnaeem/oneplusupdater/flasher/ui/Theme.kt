@@ -38,7 +38,7 @@ private val Light = IosPalette(
 private val Dark = IosPalette(
     bg = Color(0xFF121212), card = Color(0xFF1E1E1E), ink = Color(0xFFF5F5F5), mute = Color(0xFFA0A0A0),
     sep = Color(0xFF2A2A2A), fill = Color(0xFF252525), bar = Color(0xCC1E1E1E), seg = Color(0xFF252525),
-    blue = Color(0xFFA8C7FA), onBlue = Color(0xFF062E6F), green = Color(0xFF4CDE8A), red = Color(0xFFE5484D),
+    blue = Color(0xFFB5C7ED), onBlue = Color(0xFF062E6F), green = Color(0xFF4CDE8A), red = Color(0xFFE5484D),
 )
 
 val LocalIosPalette = staticCompositionLocalOf { Light }
