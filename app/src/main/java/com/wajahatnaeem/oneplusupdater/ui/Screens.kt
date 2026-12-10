@@ -606,11 +606,27 @@ private fun agoLabel(at: Long, now: Long): String {
     }
 }
 
+private val titleMarker = Regex("#*\\s*TITLE\\d*\\s*#+")
+private val sentenceEnd = Regex(
+    "(?<=[。！？；])|(?<=[.!?])\\s+(?=[A-Z])|(?<=[a-z][.!?])(?=[A-Z][a-z])|" +
+        "(?<=\\))\\s+(?=(?:Added|Add|New|Optimi[sz]ed?|Support(?:ed|s)?|Improved?|Fixed)\\b)|" +
+        "(?<=[)）])(?=(?:新增|优化|支持|修复|提升))"
+)
+
+/** Drops TITLE markers and turns a paragraph of several sentences into one bullet per sentence. */
+private fun splitChangelog(text: String): List<String> =
+    text.replace(titleMarker, "\n").trim().lines().flatMap { raw ->
+        val line = raw.trim()
+        if (line.startsWith("#")) return@flatMap listOf(line)
+        val parts = line.trimStart('•', '-', '*', ' ').split(sentenceEnd).map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size < 2) listOf(line) else parts.map { "• $it" }
+    }
+
 /** Changelog text: heading lines (## or a short line without end punctuation) become bold titles, the rest is body text. */
 @Composable
 internal fun ChangelogBody(text: String) {
-    val lines = text.lines().map { it.trim() }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val lines = remember(text) { splitChangelog(text) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         lines.forEachIndexed { i, raw ->
             val line = raw.trimStart('#').trim()
             if (line.isBlank()) { if (raw.isBlank()) Spacer(Modifier.height(4.dp)); return@forEachIndexed }
@@ -702,7 +718,11 @@ private fun OfficialChangelog(url: String) {
         val res = page
         when {
             res == null -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            res.isSuccess -> TranslatableChangelog(res.getOrThrow())
+            res.isSuccess -> Column {
+                val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+                androidx.compose.material3.TextButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(url)) }) { Text("Copy page link") }
+                TranslatableChangelog(res.getOrThrow())
+            }
             else -> Text("Couldn't load the changelog. Check the connection and open this card again.", color = MaterialTheme.colorScheme.error)
         }
     }
