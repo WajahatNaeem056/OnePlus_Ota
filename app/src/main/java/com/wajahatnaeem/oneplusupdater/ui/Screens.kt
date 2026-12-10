@@ -226,7 +226,7 @@ fun OtherTab(vm: OtaViewModel) {
             item {
                 OutlinedTextField(
                     value = vm.query, onValueChange = { vm.query = it }, singleLine = true,
-                    label = { Text("Search devices") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
+                    label = { Text("Search devices") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
                     leadingIcon = { Icon(AppIcons.Search, null, Modifier.size(22.dp)) },
                 )
             }
