@@ -738,7 +738,7 @@ private fun OfficialChangelog(url: String) {
                     onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(url)) },
                     modifier = Modifier.align(Alignment.End).padding(top = 6.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                ) { Text("Copy page link", style = MaterialTheme.typography.labelLarge) }
+                ) { Text("Copy page link", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface) }
             }
             else -> Text("Couldn't load the changelog. Check the connection and open this card again.", color = MaterialTheme.colorScheme.error)
         }

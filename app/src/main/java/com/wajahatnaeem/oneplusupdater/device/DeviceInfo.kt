@@ -102,7 +102,6 @@ object DeviceReader {
             regionId = region,
             displayVersion = SysProps.get("ro.build.display.id").ifBlank { SysProps.get("ro.build.display.ota") }.ifBlank { Build.DISPLAY },
             nvId = SysProps.get("ro.build.oplus_nv_id"),
-            // Same source Oxygen Updater uses: this prop = Build.DISPLAY + SOTA info, e.g. CPH2691_17.0.0.105(EX01C30P01).
             fullOsVersion = SysProps.get("persist.sys.oplus.ota_ver_display").ifBlank { Build.DISPLAY },
             securityPatch = Build.VERSION.SECURITY_PATCH.orEmpty(),
             securityPatchVendor = SysProps.get("ro.vendor.build.security_patch"),
