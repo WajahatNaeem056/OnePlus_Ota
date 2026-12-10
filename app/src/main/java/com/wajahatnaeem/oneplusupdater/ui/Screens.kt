@@ -730,10 +730,15 @@ private fun OfficialChangelog(url: String) {
         val res = page
         when {
             res == null -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            res.isSuccess -> Column {
-                val clip = androidx.compose.ui.platform.LocalClipboardManager.current
-                androidx.compose.material3.TextButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(url)) }) { Text("Copy page link") }
+            res.isSuccess -> Column(Modifier.fillMaxWidth()) {
                 TranslatableChangelog(res.getOrThrow())
+                // Page link sits small at the end, after the changelog, so the text starts right under the title.
+                val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+                androidx.compose.material3.TextButton(
+                    onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(url)) },
+                    modifier = Modifier.align(Alignment.End).padding(top = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                ) { Text("Copy page link", style = MaterialTheme.typography.labelLarge) }
             }
             else -> Text("Couldn't load the changelog. Check the connection and open this card again.", color = MaterialTheme.colorScheme.error)
         }
