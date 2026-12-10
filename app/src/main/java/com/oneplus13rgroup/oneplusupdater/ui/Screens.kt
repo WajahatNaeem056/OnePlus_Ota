@@ -8,7 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -161,7 +160,7 @@ fun UpdateTab(vm: OtaViewModel) {
         // Progress lives inside the card that shows the file; a separate card only when no visible card does.
         val rowShowsDl = vm.androidFilter != null && vm.oldBuilds.any { it.android == vm.androidFilter && dl.isFor(it.toPackage()) }
         if (!rowShowsDl && (vm.androidFilter != null || vm.check.foundPkg()?.let { dl.isFor(it) } != true)) item { DownloadCard(vm, dl) }
-        vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
+        vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.secondary) } }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
     }
 }
@@ -217,15 +216,15 @@ fun OtherTab(vm: OtaViewModel) {
                 if (others.isNotEmpty()) item { SectionLabel("Other devices") }
             }
             items(others) { (d, v) -> DeviceRow(vm, d, v, false) }
-            if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found") }
+            if (!vm.catalogLoading && vm.catalogError == null && rows.isEmpty()) item { Text("No devices found", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
             item { OutlinedButton(onClick = { vm.select(null) }, shape = RoundedCornerShape(4.dp)) { Text("← Back to list") } }
             item {
                 MetroCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(4.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         vm.variant?.let { v ->
-                            Text("${sel.name} (${v.code})", style = MaterialTheme.typography.titleMedium)
-                            Text("Model ${v.modelShown} · Region: ${v.label}", style = MaterialTheme.typography.bodySmall)
+                            Text("${sel.name} (${v.code})", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text("Model ${v.modelShown} · Region: ${v.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -245,7 +244,7 @@ fun OtherTab(vm: OtaViewModel) {
             }
             val otherRowShowsDl = vm.otherAndroid != null && vm.otherOld.any { it.android == vm.otherAndroid && dl.isFor(it.toPackage()) }
             if (!otherRowShowsDl && (vm.otherAndroid != null || vm.otherCheck.foundPkg()?.let { dl.isFor(it) } != true)) item { DownloadCard(vm, dl) }
-            vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
+            vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.secondary) } }
         }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
     }
@@ -259,7 +258,7 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, mine: Boolean) {
     val t = metroTokens()
-    val titleColor = if (mine) t.onAccent else Color.Unspecified
+    val titleColor = if (mine) t.onAccent else t.ink
     val subColor = if (mine) t.onAccent.copy(alpha = 0.75f) else t.mute
     val rowShape = RoundedCornerShape(4.dp)
     Row(Modifier.fillMaxWidth().metroTile(rowShape, accent = mine)
@@ -268,7 +267,7 @@ private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, min
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = titleColor)
-                Chip(v.code)
+                Chip(v.code, onAccent = mine)
             }
             Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = subColor)
         }
@@ -648,8 +647,10 @@ private fun LinkSection(vm: OtaViewModel, pkg: OtaPackage, other: Boolean, ctx: 
 }
 
 @Composable
-internal fun Chip(text: String) {
-    Surface(shape = RoundedCornerShape(3.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+internal fun Chip(text: String, onAccent: Boolean = false) {
+    val bg = if (onAccent) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHighest
+    val fg = if (onAccent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Surface(shape = RoundedCornerShape(3.dp), color = bg, contentColor = fg) {
         Text(text, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
     }
 }
@@ -740,7 +741,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(checkedAt) { now = System.currentTimeMillis(); while (true) { delay(20_000); now = System.currentTimeMillis() } }
                 val us = if (other || current == null) UpdateState.Unknown else updateState(current, r.pkg)
-                val green = if (isSystemInDarkTheme()) Color(0xFF81C995) else Color(0xFF1E8E3E)
+                val green = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF4CDE8A) else Color(0xFF00A35C)
                 val headColor = if (us == UpdateState.UpToDate) green else MaterialTheme.colorScheme.primary
                 val headText = when (us) {
                     UpdateState.UpToDate -> "Your system is up to date"
@@ -983,7 +984,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.DownloadBody(vm: OtaV
                 }
                 is DlState.Done -> {
                     val ctx = LocalContext.current
-                    val green = if (isSystemInDarkTheme()) Color(0xFF81C995) else Color(0xFF1E8E3E)
+                    val green = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF4CDE8A) else Color(0xFF00A35C)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(AppIcons.CheckCircle, null, Modifier.size(22.dp), tint = green)
                         Spacer(Modifier.width(8.dp))
