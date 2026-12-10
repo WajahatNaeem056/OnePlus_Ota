@@ -293,7 +293,7 @@ fun OtherTab(vm: OtaViewModel) {
 @Composable
 private fun SectionLabel(text: String) {
     Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+        modifier = Modifier.padding(start = 4.dp))
 }
 
 @Composable
