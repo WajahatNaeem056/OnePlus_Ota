@@ -211,7 +211,13 @@ fun OtherTab(vm: OtaViewModel) {
                         Icon(AppIcons.ArrowBack, "Back to list", Modifier.size(20.dp))
                     }
                 }
-                Text("OnePlus Updater", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Column {
+                    // Device list: "Devices" + tagline. The detail view of a selected device keeps the old title.
+                    Text(if (sel == null) "Devices" else "OnePlus Updater", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                    if (sel == null) {
+                        Text("Updates for any OnePlus phone", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
             }
         }
 
