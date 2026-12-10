@@ -14,8 +14,8 @@ android {
         applicationId = "com.wajahatnaeem.oneplusupdater"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.6.0"
+        versionCode = 4
+        versionName = "1.7.0"
         ndk { abiFilters += "arm64-v8a" }   // Flasher Builder's native tools are arm64 only
     }
 
