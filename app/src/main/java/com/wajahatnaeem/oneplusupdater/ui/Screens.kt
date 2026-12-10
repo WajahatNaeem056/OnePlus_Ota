@@ -11,7 +11,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -479,7 +478,7 @@ private fun StatusChip(text: String, ok: Boolean) {
     val cs = MaterialTheme.colorScheme
     val dark = cs.surface.luminance() < 0.5f
     val bg = if (!ok) cs.primaryContainer else if (dark) Color(0xFF1E3324) else Color(0xFFDDF3E2)
-    val fg = if (!ok) cs.onPrimaryContainer else if (dark) Color(0xFFA6E3B5) else Color(0xFF1B5E2E)
+    val fg = if (!ok) cs.onPrimaryContainer else if (dark) Color(0xFF4CDE8A) else Color(0xFF1B5E2E)
     Row(Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(if (ok) AppIcons.Check else AppIcons.UpdateAvailable, null, Modifier.size(14.dp), tint = fg)
@@ -742,7 +741,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 LaunchedEffect(checkedAt) { now = System.currentTimeMillis(); while (true) { delay(20_000); now = System.currentTimeMillis() } }
                 val us = if (other || current == null) UpdateState.Unknown else updateState(current, r.pkg)
-                val green = if (isSystemInDarkTheme()) Color(0xFF81C995) else Color(0xFF1E8E3E)
+                val green = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF4CDE8A) else Color(0xFF00A35C)
                 val headColor = if (us == UpdateState.UpToDate) green else MaterialTheme.colorScheme.primary
                 val headText = when (us) {
                     UpdateState.UpToDate -> "Your system is up to date"
@@ -983,7 +982,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.DownloadBody(vm: OtaV
                 }
                 is DlState.Done -> {
                     val ctx = LocalContext.current
-                    val green = if (isSystemInDarkTheme()) Color(0xFF81C995) else Color(0xFF1E8E3E)
+                    val green = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF4CDE8A) else Color(0xFF00A35C)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(AppIcons.CheckCircle, null, Modifier.size(22.dp), tint = green)
                         Spacer(Modifier.width(8.dp))
