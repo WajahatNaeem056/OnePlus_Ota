@@ -291,9 +291,9 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, mine: Boolean) {
-    val titleColor = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
+    val titleColor = Color.Unspecified
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-        .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+        .background(MaterialTheme.colorScheme.surfaceContainer)
         .clickable { if (TapGuard.allowed()) vm.pick(d, v) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -302,7 +302,7 @@ private fun DeviceRow(vm: OtaViewModel, d: CatalogDevice, v: CatalogVariant, min
                 Chip(v.code)
             }
             Text(v.modelShown, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-                color = if (mine) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

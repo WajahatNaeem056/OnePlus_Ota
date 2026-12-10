@@ -33,12 +33,12 @@ data class IosPalette(
 private val Light = IosPalette(
     bg = Color(0xFFEFF1F4), card = Color(0xFFFFFFFF), ink = Color(0xFF1A222E), mute = Color(0xFF6B7280),
     sep = Color(0xFFE0E0E5), fill = Color(0xFFE4E6EB), bar = Color(0xCCF7F7FA), seg = Color(0xFFFFFFFF),
-    blue = Color(0xFF0A8FB8), onBlue = Color.White, green = Color(0xFF00A35C), red = Color(0xFFE5484D),
+    blue = Color(0xFF1E78EE), onBlue = Color.White, green = Color(0xFF00A35C), red = Color(0xFFE5484D),
 )
 private val Dark = IosPalette(
     bg = Color(0xFF121212), card = Color(0xFF1E1E1E), ink = Color(0xFFF5F5F5), mute = Color(0xFFA0A0A0),
     sep = Color(0xFF2A2A2A), fill = Color(0xFF2A2A2A), bar = Color(0xCC1E1E1E), seg = Color(0xFF2A2A2A),
-    blue = Color(0xFF4FC8F0), onBlue = Color(0xFF052028), green = Color(0xFF4CDE8A), red = Color(0xFFE5484D),
+    blue = Color(0xFF8AB4FF), onBlue = Color(0xFF0B1B33), green = Color(0xFF4CDE8A), red = Color(0xFFE5484D),
 )
 
 val LocalIosPalette = staticCompositionLocalOf { Light }
