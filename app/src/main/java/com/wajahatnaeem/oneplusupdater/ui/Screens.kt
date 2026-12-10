@@ -180,7 +180,7 @@ fun UpdateTab(vm: OtaViewModel) {
         // Progress lives inside the card that shows the file; a separate card only when no visible card does.
         val rowShowsDl = vm.androidFilter != null && vm.oldBuilds.any { it.android == vm.androidFilter && dl.isFor(it.toPackage()) }
         if (!rowShowsDl && (vm.androidFilter != null || vm.check.foundPkg()?.let { dl.isFor(it) } != true)) item { DownloadCard(vm, dl) }
-        vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
+        vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.secondary) } }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
     }
 }
@@ -277,7 +277,7 @@ fun OtherTab(vm: OtaViewModel) {
             }
             val otherRowShowsDl = vm.otherAndroid != null && vm.otherOld.any { it.android == vm.otherAndroid && dl.isFor(it.toPackage()) }
             if (!otherRowShowsDl && (vm.otherAndroid != null || vm.otherCheck.foundPkg()?.let { dl.isFor(it) } != true)) item { DownloadCard(vm, dl) }
-            vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.primary) } }
+            vm.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.secondary) } }
         }
         item { androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp)) }
     }
@@ -285,7 +285,7 @@ fun OtherTab(vm: OtaViewModel) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Text(text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(start = 4.dp, top = 6.dp))
 }
 
@@ -392,7 +392,7 @@ fun SettingsTab(vm: OtaViewModel) {
 /** Small primary-colored label above each Settings group. */
 @Composable
 private fun SettingsHeader(text: String) {
-    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp, color = MaterialTheme.colorScheme.primary,
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp, color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
 }
 
@@ -464,7 +464,7 @@ private fun IntervalRow(minutes: Int, enabled: Boolean, onPick: (Int) -> Unit) {
                         Text(intervalLabel(m), style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (on) cs.onSecondaryContainer else cs.onSurface, modifier = Modifier.weight(1f))
-                        if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.primary)
+                        if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.secondary)
                     }
                 }
             }
@@ -610,7 +610,7 @@ internal fun ChangelogBody(text: String) {
             else {
                 val bullet = line.startsWith("•") || line.startsWith("-") || line.startsWith("*")
                 if (bullet) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
                     Text(line.trimStart('•', '-', '*', ' '), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 } else Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -637,7 +637,7 @@ private fun FoldCard(title: String, content: @Composable () -> Unit) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp), tint = if (open) cs.primary else cs.onSurfaceVariant)
+            Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(24.dp), tint = if (open) cs.secondary else cs.onSurfaceVariant)
         }
         if (open) {
             HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = cs.outlineVariant.copy(alpha = 0.4f))
@@ -742,7 +742,7 @@ internal fun CheckCard(vm: OtaViewModel, state: CheckUi, other: Boolean, checked
                 LaunchedEffect(checkedAt) { now = System.currentTimeMillis(); while (true) { delay(20_000); now = System.currentTimeMillis() } }
                 val us = if (other || current == null) UpdateState.Unknown else updateState(current, r.pkg)
                 val green = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF4CDE8A) else Color(0xFF00A35C)
-                val headColor = if (us == UpdateState.UpToDate) green else MaterialTheme.colorScheme.primary
+                val headColor = if (us == UpdateState.UpToDate) green else MaterialTheme.colorScheme.secondary
                 val headText = when (us) {
                     UpdateState.UpToDate -> "Your system is up to date"
                     UpdateState.Available -> "New update found"
@@ -824,8 +824,8 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
             // The menu is anchored here so it opens under the value on the right.
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(label(selected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                    Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text(label(selected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.secondary)
+                    Icon(if (open) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.secondary)
                 }
                 val cs = MaterialTheme.colorScheme
                 DropdownMenu(
@@ -845,7 +845,7 @@ internal fun AndroidChips(builds: List<DanielRelease>, selected: Int?, onPick: (
                             Text(label(v), style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (on) cs.onSecondaryContainer else cs.onSurface, modifier = Modifier.weight(1f))
-                            if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.primary)
+                            if (on) Icon(AppIcons.CheckCircle, null, Modifier.size(18.dp), tint = cs.secondary)
                         }
                     }
                 }
@@ -1041,7 +1041,7 @@ private fun Progress(done: Long, total: Long, color: Color = MaterialTheme.color
 @Composable
 private fun DeviceInfoRow(icon: ImageVector, label: String, value: String, mono: Boolean = true) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurface)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, fontFamily = if (mono) FontFamily.Monospace else null, fontSize = if (mono) 13.sp else 14.sp,

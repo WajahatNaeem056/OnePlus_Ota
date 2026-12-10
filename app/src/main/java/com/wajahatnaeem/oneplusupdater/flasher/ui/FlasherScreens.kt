@@ -302,7 +302,7 @@ private fun PillButton(
 
 @Composable
 private fun M3Header(text: String) {
-    Text(text, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(text, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
@@ -525,7 +525,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
 
     M3Header(stringResource(R.string.diagnostics_header))
     M3Card {
-        M3Row(stringResource(R.string.probe_btn), onClick = { scope.launch { probes = NativeTools.probe(ctx) } }, titleColor = cs.primary)
+        M3Row(stringResource(R.string.probe_btn), onClick = { scope.launch { probes = NativeTools.probe(ctx) } }, titleColor = cs.secondary)
         probes?.forEach { r ->
             M3Divider()
             M3Row(
@@ -563,7 +563,7 @@ private fun SourceBlock(
             M3Row(staged.name, sizeLabel(staged.bytes), FlasherIcons.Description,
                 trailing = { TextButton(onClick = onClear) { Text(stringResource(R.string.remove), color = cs.error) } })
         }
-        else -> M3Card { M3Row(stringResource(R.string.pick_zip), label, FlasherIcons.FolderOpen, onClick = onPick, titleColor = cs.primary, chevron = true) }
+        else -> M3Card { M3Row(stringResource(R.string.pick_zip), label, FlasherIcons.FolderOpen, onClick = onPick, titleColor = cs.secondary, chevron = true) }
     }
 }
 
@@ -608,7 +608,7 @@ private fun DeviceSheet(vm: MainViewModel, onClose: () -> Unit) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.device_pick_title), Modifier.weight(1f), color = cs.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                TextButton(onClick = onClose) { Text(stringResource(R.string.close), color = cs.primary) }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.close), color = cs.secondary) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 SearchField(query) { query = it }
@@ -630,7 +630,7 @@ private fun DeviceSheet(vm: MainViewModel, onClose: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         IconBadge(pal.green, FlasherIcons.PhoneAndroid)
-                        Text(stringResource(if (detecting) R.string.detecting else R.string.detect_device), style = MaterialTheme.typography.bodyLarge, color = cs.primary, fontWeight = FontWeight.Medium)
+                        Text(stringResource(if (detecting) R.string.detecting else R.string.detect_device), style = MaterialTheme.typography.bodyLarge, color = cs.secondary, fontWeight = FontWeight.Medium)
                     }
                 }
                 detectMsg?.let { Text(it, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), color = cs.onSurfaceVariant, fontSize = 13.sp) }
@@ -640,7 +640,7 @@ private fun DeviceSheet(vm: MainViewModel, onClose: () -> Unit) {
                         devices.forEachIndexed { i, d ->
                             if (i > 0) M3Divider()
                             M3Row(d.name, onClick = { vm.selectDevice(d.name); onClose() },
-                                trailing = { if (d.name == vm.form.device) Icon(FlasherIcons.Check, null, tint = cs.primary) })
+                                trailing = { if (d.name == vm.form.device) Icon(FlasherIcons.Check, null, tint = cs.secondary) })
                         }
                     }
                 }
@@ -674,7 +674,7 @@ private fun OptionPushScreen(
     Box(Modifier.fillMaxSize().background(cs.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.primary) }
+                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.secondary) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 LargeTitle(title)
@@ -683,7 +683,7 @@ private fun OptionPushScreen(
                         if (i > 0) M3Divider()
                         M3Row(labelFor(opt), onClick = { onSelect(opt) }, trailing = {
                             if (showCode) Text(opt, style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant)
-                            if (opt == current) Icon(FlasherIcons.Check, null, tint = cs.primary)
+                            if (opt == current) Icon(FlasherIcons.Check, null, tint = cs.secondary)
                         })
                     }
                 }
@@ -713,7 +713,7 @@ private fun StorageScreen(vm: MainViewModel, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(cs.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.primary) }
+                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.secondary) }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 LargeTitle(stringResource(R.string.storage_header))

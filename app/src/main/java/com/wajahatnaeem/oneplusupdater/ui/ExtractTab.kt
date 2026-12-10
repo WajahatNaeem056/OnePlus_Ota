@@ -224,7 +224,7 @@ private fun StatusCard(evm: ExtractViewModel, info: WorkInfo?) {
                 },
                 fontWeight = FontWeight.SemiBold, color = when (state) {
                     WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.secondary
                 },
             )
         }
@@ -256,7 +256,7 @@ private fun StatusCard(evm: ExtractViewModel, info: WorkInfo?) {
 private fun OutputCard() {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(AppIcons.Folder, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+        Icon(AppIcons.Folder, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.secondary)
         Column {
             Text("Saved to Downloads / OnePlus Updater", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text("in a folder named after the OTA", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

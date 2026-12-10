@@ -268,7 +268,7 @@ private fun RowScope.BarItem(index: Int, selected: Int, icon: ImageVector, label
         tween(280, easing = FastOutSlowInEasing), label = "bg",
     )
     val fg by animateColorAsState(
-        if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        if (on) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
         tween(280, easing = FastOutSlowInEasing), label = "fg",
     )
     // No ripple: it was drawing a lighter patch over the selected pill.
