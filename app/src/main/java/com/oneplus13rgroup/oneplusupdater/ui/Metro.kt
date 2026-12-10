@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
@@ -84,8 +83,7 @@ enum class MetroAccent(val label: String, val color: Color) {
 
 enum class UiStyle(val label: String) {
     Metro("Metro"),
-    Material3("Material 3"),
-    LiquidGlass("Liquid Glass");
+    Material3("Material 3");
     companion object {
         val Default = Metro
         fun fromName(name: String?): UiStyle = entries.firstOrNull { it.name == name } ?: Default
@@ -324,22 +322,6 @@ fun MetroSurface(
         ) { content() }
         return
     }
-    if (style == UiStyle.LiquidGlass) {
-        GlassSurface(
-            modifier = modifier,
-            shape = RoundedCornerShape(24.dp),
-        ) {
-            Box(
-                Modifier
-                    .background(if (accent) t.accent.copy(alpha = 0.85f) else Color.Transparent)
-            ) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.material3.LocalContentColor provides if (accent) t.onAccent else t.ink
-                ) { content() }
-            }
-        }
-        return
-    }
     Surface(
         modifier = modifier,
         shape = shape,
@@ -404,20 +386,6 @@ fun MetroCard(
                 contentColor = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             ),
         ) { Column(content = content) }
-        return
-    }
-    if (style == UiStyle.LiquidGlass) {
-        GlassCard(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-            if (accent) {
-                Box(Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {
-                        Column(content = content)
-                    }
-                }
-            } else {
-                Column(content = content)
-            }
-        }
         return
     }
     MetroSurface(modifier, shape, accent) {

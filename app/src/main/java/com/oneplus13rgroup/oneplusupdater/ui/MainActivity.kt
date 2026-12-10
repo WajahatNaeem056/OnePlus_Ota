@@ -130,7 +130,6 @@ class MainActivity : ComponentActivity() {
             ) {
                 CompositionLocalProvider(LocalUiStyle provides vm.uiStyle) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        if (vm.uiStyle == UiStyle.LiquidGlass) LiquidGlassBackdrop(Modifier.fillMaxSize())
                         Root(vm)
 
                         if (showBgPrompt) AlertDialog(

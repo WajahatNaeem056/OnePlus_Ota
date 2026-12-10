@@ -58,7 +58,7 @@ class OtaViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
     val accent: MetroAccent get() = MetroAccent.fromName(accentName)
 
-    /** UI style: Metro / Material3 / LiquidGlass. */
+    /** UI style: Metro / Material3. */
     var uiStyleName by mutableStateOf(prefs.getString("ui_style", UiStyle.Default.name) ?: UiStyle.Default.name)
         private set
     val uiStyle: UiStyle get() = UiStyle.fromName(uiStyleName)
