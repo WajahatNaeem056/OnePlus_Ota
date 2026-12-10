@@ -31,7 +31,7 @@ Useful when you want the OTA zip for a local install, or just a `boot.img` for p
 - **Flasher Builder**: builds a flasher package on the phone from a full OTA (link or local ZIP). See the section below.
 - **OnePlus-only**: the app works only on OnePlus devices.
 - **Background check**: looks for a new OTA every 6 hours and notifies you. On by default.
-- **Settings**: theme and the background check toggle. On open the app checks for a new app release and shows a popup. The OTA lookup on the Update tab runs only when you press Check for update.
+- **Settings**: theme (AMOLED, Dark, Auto or Light; neutral grey surfaces with a soft blue accent) and the background check toggle. On open the app checks for a new app release and shows a popup. The OTA lookup on the My Phone tab runs only when you press Check for update.
 
 ### Tabs
 

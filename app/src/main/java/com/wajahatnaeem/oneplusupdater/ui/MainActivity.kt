@@ -295,7 +295,7 @@ private fun RowScope.BarItem(index: Int, selected: Int, icon: ImageVector, label
     }
 }
 
-/** Jerry Manager look: exact same Material roles as JerryManager's theme-accent.css / app.css / tokens.css. Fixed colours, no wallpaper (Monet) tinting. */
+/** App colour scheme: neutral grey surfaces with a soft blue accent. Fixed colours, no wallpaper (Monet) tinting. */
 private val AccentDark = Color(0xFFA8C7FA)
 private val OnAccentDark = Color(0xFF062E6F)
 private val AccentLight = Color(0xFF1A73E8)
@@ -306,14 +306,13 @@ private fun appColorScheme(dark: Boolean, amoled: Boolean): ColorScheme {
         primaryContainer = Color(0xFFDBE9FF), onPrimaryContainer = Color(0xFF0B2A5B),
         secondary = Color(0xFF3F5F9A), onSecondary = Color.White,
         secondaryContainer = Color(0xFFCFE0FF), onSecondaryContainer = Color(0xFF0B2A5B),
-        tertiary = Color(0xFF006879), onTertiary = Color.White,
-        tertiaryContainer = Color(0xFFA8EDFF),
+        tertiary = Color(0xFF00A35C), onTertiary = Color.White,
         background = Color(0xFFF7F7FA), onBackground = Color(0xFF1B1B1F),
         surface = Color(0xFFF7F7FA), onSurface = Color(0xFF1B1B1F),
         surfaceVariant = Color(0xFFEFF1F4), onSurfaceVariant = Color(0xFF5C5C66),
-        surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+        surfaceContainerLowest = Color(0xFFF3F5F8), surfaceContainerLow = Color(0xFFF7F7FA),
         surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFEFF1F4),
-        outline = Color(0xFFDEDEE3), outlineVariant = Color(0xFFE4E4E9),
+        outline = Color(0xFFC7C7CE), outlineVariant = Color(0xFFE4E4E9),
         error = Color(0xFFB91C1C), onError = Color.White,
         errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF7F1D1D),
     )
@@ -322,21 +321,20 @@ private fun appColorScheme(dark: Boolean, amoled: Boolean): ColorScheme {
         primaryContainer = Color(0xFF313C4F), onPrimaryContainer = Color(0xFFCFE0FF),
         secondary = Color(0xFFA8C7FA), onSecondary = OnAccentDark,
         secondaryContainer = AccentDark, onSecondaryContainer = OnAccentDark,
-        tertiary = Color(0xFF82D3E8), onTertiary = Color(0xFF00363F),
-        tertiaryContainer = Color(0xFF004E5D),
+        tertiary = AccentDark, onTertiary = OnAccentDark,
         background = Color(0xFF121212), onBackground = Color(0xFFF5F5F5),
         surface = Color(0xFF121212), onSurface = Color(0xFFF5F5F5),
-        surfaceVariant = Color(0xFF1E1E1E), onSurfaceVariant = Color(0xFFA0A0A0),
-        surfaceContainerLowest = Color(0xFF121212), surfaceContainerLow = Color(0xFF1E1E1E),
+        surfaceVariant = Color(0xFF252525), onSurfaceVariant = Color(0xFFA0A0A0),
+        surfaceContainerLowest = Color(0xFF151515), surfaceContainerLow = Color(0xFF1A1A1A),
         surfaceContainer = Color(0xFF1E1E1E), surfaceContainerHigh = Color(0xFF1E1E1E), surfaceContainerHighest = Color(0xFF252525),
-        outline = Color(0xFF2A2A2A), outlineVariant = Color(0xFF2A2A2A),
+        outline = Color(0xFF3A3A3F), outlineVariant = Color(0xFF2A2A2A),
         error = Color(0xFFE5484D), onError = Color.White,
         errorContainer = Color(0xFF3B1E20), onErrorContainer = Color(0xFFFFB4B6),
     )
     // AMOLED: pure black background, cards lifted just enough to stay readable.
     return if (amoled) base.copy(
         background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF151515), surfaceContainer = Color(0xFF151515),
-        surfaceContainerHigh = Color(0xFF151515), surfaceContainerHighest = Color(0xFF1C1C1C),
+        surfaceContainerLow = Color(0xFF0D0D0D), surfaceContainer = Color(0xFF151515),
+        surfaceContainerHigh = Color(0xFF151515), surfaceContainerHighest = Color(0xFF1F1F1F),
     ) else base
 }
