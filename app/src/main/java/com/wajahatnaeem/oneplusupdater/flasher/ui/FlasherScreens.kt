@@ -457,7 +457,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
     M3Header(stringResource(R.string.advanced_header))
     M3Card {
         M3Row(stringResource(R.string.img_toggle), icon = FlasherIcons.ImageEdit, onClick = { vm.updateChangeImage(!vm.changeImage) },
-            trailing = { Switch(checked = vm.changeImage, onCheckedChange = vm::updateChangeImage) })
+            trailing = { Switch(checked = vm.changeImage, onCheckedChange = vm::updateChangeImage, colors = androidx.compose.material3.SwitchDefaults.colors(uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant, uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant, uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest)) })
     }
 
     if (vm.changeImage) {
@@ -674,7 +674,10 @@ private fun OptionPushScreen(
     Box(Modifier.fillMaxSize().background(cs.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.secondary) }
+                FilledTonalIconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp).size(36.dp), shape = CircleShape,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.surfaceContainer, contentColor = cs.onSurface)) {
+                    Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), Modifier.size(20.dp))
+                }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 LargeTitle(title)
@@ -713,7 +716,10 @@ private fun StorageScreen(vm: MainViewModel, onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(cs.surface)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), tint = cs.secondary) }
+                FilledTonalIconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp).size(36.dp), shape = CircleShape,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.surfaceContainer, contentColor = cs.onSurface)) {
+                    Icon(FlasherIcons.ArrowBack, stringResource(R.string.back), Modifier.size(20.dp))
+                }
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 LargeTitle(stringResource(R.string.storage_header))

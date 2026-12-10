@@ -207,7 +207,8 @@ fun OtherTab(vm: OtaViewModel) {
         item {
             Row(Modifier.padding(top = 8.dp, start = 4.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (sel != null) {
-                    FilledTonalIconButton(onClick = { vm.select(null) }, modifier = Modifier.size(36.dp), shape = CircleShape) {
+                    FilledTonalIconButton(onClick = { vm.select(null) }, modifier = Modifier.size(36.dp), shape = CircleShape,
+                        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface)) {
                         Icon(AppIcons.ArrowBack, "Back to list", Modifier.size(20.dp))
                     }
                 }
