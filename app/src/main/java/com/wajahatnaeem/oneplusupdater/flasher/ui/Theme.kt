@@ -25,6 +25,7 @@ data class IosPalette(
     val bar: Color,
     val seg: Color,
     val blue: Color,
+    val onBlue: Color,
     val green: Color,
     val red: Color,
 )
@@ -32,12 +33,12 @@ data class IosPalette(
 private val Light = IosPalette(
     bg = Color(0xFFF2F2F7), card = Color(0xFFFFFFFF), ink = Color(0xFF000000), mute = Color(0xFF85858B),
     sep = Color(0x293C3C43), fill = Color(0x1F767680), bar = Color(0xCCF9F9F9), seg = Color(0xFFFFFFFF),
-    blue = Color(0xFF007AFF), green = Color(0xFF34C759), red = Color(0xFFFF3B30),
+    blue = Color(0xFF0A8FB8), onBlue = Color.White, green = Color(0xFF34C759), red = Color(0xFFFF3B30),
 )
 private val Dark = IosPalette(
     bg = Color(0xFF000000), card = Color(0xFF1C1C1E), ink = Color(0xFFFFFFFF), mute = Color(0xFF98989F),
     sep = Color(0x99545458), fill = Color(0x3D767680), bar = Color(0xCC161618), seg = Color(0xFF636366),
-    blue = Color(0xFF0A84FF), green = Color(0xFF30D158), red = Color(0xFFFF453A),
+    blue = Color(0xFF4FC8F0), onBlue = Color(0xFF052028), green = Color(0xFF30D158), red = Color(0xFFFF453A),
 )
 
 val LocalIosPalette = staticCompositionLocalOf { Light }
@@ -60,14 +61,14 @@ fun FlasherTheme(dark: Boolean? = null, content: @Composable () -> Unit) {
     val scheme = if (isDark) {
         darkColorScheme(
             background = pal.bg, onBackground = pal.ink, surface = pal.card, onSurface = pal.ink,
-            surfaceVariant = pal.card, onSurfaceVariant = pal.ink, primary = pal.blue, onPrimary = Color.White,
+            surfaceVariant = pal.card, onSurfaceVariant = pal.ink, primary = pal.blue, onPrimary = pal.onBlue,
             secondaryContainer = pal.fill, onSecondaryContainer = pal.ink, error = pal.red, onError = Color.White,
             outline = pal.sep, outlineVariant = pal.sep,
         )
     } else {
         lightColorScheme(
             background = pal.bg, onBackground = pal.ink, surface = pal.card, onSurface = pal.ink,
-            surfaceVariant = pal.card, onSurfaceVariant = pal.ink, primary = pal.blue, onPrimary = Color.White,
+            surfaceVariant = pal.card, onSurfaceVariant = pal.ink, primary = pal.blue, onPrimary = pal.onBlue,
             secondaryContainer = pal.fill, onSecondaryContainer = pal.ink, error = pal.red, onError = Color.White,
             outline = pal.sep, outlineVariant = pal.sep,
         )

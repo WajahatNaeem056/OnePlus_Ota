@@ -53,15 +53,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -77,7 +76,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -128,18 +126,7 @@ class MainActivity : ComponentActivity() {
                 c.isAppearanceLightStatusBars = !dark
                 c.isAppearanceLightNavigationBars = !dark
             }
-            val ctx = LocalContext.current
-            val base = when {
-                Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-                dark -> darkColorScheme()
-                else -> lightColorScheme()
-            }
-            // AMOLED: pure black backgrounds, with slightly lifted cards so they stay readable.
-            val scheme = if (vm.themeMode == 3) base.copy(
-                background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
-                surfaceContainerLow = Color(0xFF0A0A0A), surfaceContainer = Color(0xFF121212),
-                surfaceContainerHigh = Color(0xFF1A1A1A), surfaceContainerHighest = Color(0xFF222222),
-            ) else base
+            val scheme = appColorScheme(dark, vm.themeMode == 3)
             MaterialTheme(
                 colorScheme = scheme,
             ) {
@@ -306,4 +293,48 @@ private fun RowScope.BarItem(index: Int, selected: Int, icon: ImageVector, label
             Text(label, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
         }
     }
+}
+
+/** Jerry Manager look: neutral grey surfaces with a cyan accent. Fixed colours, no wallpaper (Monet) tinting. */
+private val CyanDark = Color(0xFF4FC8F0)
+private val OnCyanDark = Color(0xFF052028)
+private val CyanLight = Color(0xFF0A8FB8)
+
+private fun appColorScheme(dark: Boolean, amoled: Boolean): ColorScheme {
+    if (!dark) return lightColorScheme(
+        primary = CyanLight, onPrimary = Color.White,
+        primaryContainer = Color(0xFFD3F1FB), onPrimaryContainer = Color(0xFF003746),
+        secondary = Color(0xFF3F7F94), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFC5ECF9), onSecondaryContainer = Color(0xFF04303D),
+        tertiary = Color(0xFF00A88F), onTertiary = Color.White,
+        background = Color(0xFFEFF1F4), onBackground = Color(0xFF1A222E),
+        surface = Color(0xFFEFF1F4), onSurface = Color(0xFF1A222E),
+        surfaceVariant = Color(0xFFE4E6EB), onSurfaceVariant = Color(0xFF6B7280),
+        surfaceContainerLowest = Color(0xFFF3F5F8), surfaceContainerLow = Color(0xFFF7F7FA),
+        surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE4E6EB),
+        outline = Color(0xFFC7C7CE), outlineVariant = Color(0xFFE0E0E5),
+        error = Color(0xFFB91C1C), onError = Color.White,
+        errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF7F1D1D),
+    )
+    val base = darkColorScheme(
+        primary = CyanDark, onPrimary = OnCyanDark,
+        primaryContainer = Color(0xFF24434F), onPrimaryContainer = Color(0xFFBFEEFF),
+        secondary = Color(0xFF8ADBF6), onSecondary = OnCyanDark,
+        secondaryContainer = CyanDark, onSecondaryContainer = OnCyanDark,
+        tertiary = Color(0xFF7BE6D8), onTertiary = OnCyanDark,
+        background = Color(0xFF121212), onBackground = Color(0xFFF5F5F5),
+        surface = Color(0xFF121212), onSurface = Color(0xFFF5F5F5),
+        surfaceVariant = Color(0xFF252525), onSurfaceVariant = Color(0xFFA0A0A0),
+        surfaceContainerLowest = Color(0xFF151515), surfaceContainerLow = Color(0xFF1A1A1A),
+        surfaceContainer = Color(0xFF1E1E1E), surfaceContainerHigh = Color(0xFF252525), surfaceContainerHighest = Color(0xFF2A2A2A),
+        outline = Color(0xFF3A3A3F), outlineVariant = Color(0xFF2A2A2A),
+        error = Color(0xFFE5484D), onError = Color.White,
+        errorContainer = Color(0xFF3B1E20), onErrorContainer = Color(0xFFFFB4B6),
+    )
+    // AMOLED: pure black background, cards lifted just enough to stay readable.
+    return if (amoled) base.copy(
+        background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = Color(0xFF0D0D0D), surfaceContainer = Color(0xFF151515),
+        surfaceContainerHigh = Color(0xFF1C1C1C), surfaceContainerHighest = Color(0xFF2A2A2A),
+    ) else base
 }

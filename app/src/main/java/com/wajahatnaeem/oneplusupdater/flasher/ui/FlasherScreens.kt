@@ -288,7 +288,7 @@ private fun RowTextField(value: String, onValue: (String) -> Unit, placeholder: 
 @Composable
 private fun PillButton(
     text: String, modifier: Modifier = Modifier, enabled: Boolean = true,
-    color: Color = LocalIosPalette.current.blue, textColor: Color = Color.White,
+    color: Color = LocalIosPalette.current.blue, textColor: Color = LocalIosPalette.current.onBlue,
     onClick: () -> Unit,
 ) {
     Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(99.dp), color = color, modifier = modifier.fillMaxWidth().height(52.dp)) {
