@@ -525,7 +525,7 @@ private fun BuildTabContent(vm: MainViewModel, nav: FlasherNav, onOpenKind: () -
 
     M3Header(stringResource(R.string.diagnostics_header))
     M3Card {
-        M3Row(stringResource(R.string.probe_btn), onClick = { scope.launch { probes = NativeTools.probe(ctx) } }, titleColor = cs.secondary)
+        M3Row(stringResource(R.string.probe_btn), onClick = { scope.launch { probes = NativeTools.probe(ctx) } })
         probes?.forEach { r ->
             M3Divider()
             M3Row(
@@ -563,7 +563,7 @@ private fun SourceBlock(
             M3Row(staged.name, sizeLabel(staged.bytes), FlasherIcons.Description,
                 trailing = { TextButton(onClick = onClear) { Text(stringResource(R.string.remove), color = cs.error) } })
         }
-        else -> M3Card { M3Row(stringResource(R.string.pick_zip), label, FlasherIcons.FolderOpen, onClick = onPick, titleColor = cs.secondary, chevron = true) }
+        else -> M3Card { M3Row(stringResource(R.string.pick_zip), label, FlasherIcons.FolderOpen, onClick = onPick, chevron = true) }
     }
 }
 
