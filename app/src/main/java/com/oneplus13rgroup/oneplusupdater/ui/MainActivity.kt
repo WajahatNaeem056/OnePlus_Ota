@@ -132,22 +132,22 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         if (vm.uiStyle == UiStyle.LiquidGlass) LiquidGlassBackdrop(Modifier.fillMaxSize())
                         Root(vm)
+
+                        if (showBgPrompt) AlertDialog(
+                            shape = RoundedCornerShape(4.dp),
+                            onDismissRequest = { closeBgPrompt(false) },
+                            title = { Text("Allow background running") },
+                            text = {
+                                Text(
+                                    "To keep downloads fast after you leave the app, allow OnePlus Updater to run in the background without battery restrictions. " +
+                                        "Otherwise Android can slow down or stop the download once the app is closed.",
+                                )
+                            },
+                            confirmButton = { TextButton(onClick = { closeBgPrompt(true) }) { Text("Allow") } },
+                            dismissButton = { TextButton(onClick = { closeBgPrompt(false) }) { Text("Not now") } },
+                        )
                     }
                 }
-            }
-                if (showBgPrompt) AlertDialog(
-                    shape = RoundedCornerShape(4.dp),
-                    onDismissRequest = { closeBgPrompt(false) },
-                    title = { Text("Allow background running") },
-                    text = {
-                        Text(
-                            "To keep downloads fast after you leave the app, allow OnePlus Updater to run in the background without battery restrictions. " +
-                                "Otherwise Android can slow down or stop the download once the app is closed.",
-                        )
-                    },
-                    confirmButton = { TextButton(onClick = { closeBgPrompt(true) }) { Text("Allow") } },
-                    dismissButton = { TextButton(onClick = { closeBgPrompt(false) }) { Text("Not now") } },
-                )
             }
         }
     }
