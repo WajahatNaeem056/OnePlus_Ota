@@ -617,11 +617,13 @@ private val sentenceEnd = Regex(
         "(?<=[)）])(?=(?:新增|优化|支持|修复|提升))"
 )
 
+private val numberedItem = Regex("^(\\d{1,2})[.)、](?!\\d)\\s*")
+
 /** Drops TITLE markers and turns a paragraph of several sentences into one bullet per sentence. */
 private fun splitChangelog(text: String): List<String> =
     text.replace(titleMarker, "\n").trim().lines().flatMap { raw ->
         val line = raw.trim()
-        if (line.startsWith("#")) return@flatMap listOf(line)
+        if (line.startsWith("#") || numberedItem.containsMatchIn(line)) return@flatMap listOf(line)
         val parts = line.trimStart('•', '-', '*', ' ').split(sentenceEnd).map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.size < 2) listOf(line) else parts.map { "• $it" }
     }
@@ -635,13 +637,19 @@ internal fun ChangelogBody(text: String) {
             val line = raw.trimStart('#').trim()
             if (line.isBlank()) { if (raw.isBlank()) Spacer(Modifier.height(4.dp)); return@forEachIndexed }
             val next = lines.drop(i + 1).firstOrNull { it.isNotBlank() }
-            val isTitle = raw.startsWith("#") || (line.length <= 40 && line.last() !in ".:;,!" &&
+            val num = numberedItem.find(line)
+            val isTitle = raw.startsWith("#") || (num == null && line.length <= 40 && line.last() !in ".:;,!" &&
                 !line.startsWith("•") && !line.startsWith("-") && next != null)
             if (isTitle) Text(line, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = if (i > 0) 12.dp else 0.dp, bottom = 2.dp))
             else {
                 val bullet = line.startsWith("•") || line.startsWith("-") || line.startsWith("*")
-                if (bullet) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (num != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${num.groupValues[1]}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.widthIn(min = 18.dp))
+                    Text(line.substring(num.range.last + 1), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                } else if (bullet) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
                     Text(line.trimStart('•', '-', '*', ' '), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
