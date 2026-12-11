@@ -73,6 +73,34 @@ data class DeviceInfo(
 object DeviceReader {
     private val CN_MODELS = setOf("PJE110YS", "PHK110YS", "PGKM10", "NE2210", "OPD2404", "OPD2413")
 
+    private val MY_REGION_CODE = Regex("X00([A-Z]{2})00|X([A-Z]{2})0000")
+
+    private fun regionOfCode(code: String): Int? = when {
+        code.startsWith("CN") -> 1
+        code.startsWith("IN") -> 2
+        code.startsWith("EU") || code.startsWith("EEA") -> 3
+        else -> null
+    }
+
+    /**
+     * Only reached when product name and regionmark gave nothing. Tries other Oplus region props,
+     * then the NV id (NV97 China, NV1B India, NV44 Europe). Anything else stays Global (0), same as before.
+     */
+    private fun fallbackRegion(): Int {
+        SysProps.get("ro.oplus.pipeline.region").trim().uppercase().takeIf { it.isNotBlank() }
+            ?.let { regionOfCode(it) }?.let { return it }
+        MY_REGION_CODE.find(SysProps.get("ro.oplus.image.my_region.version_name").uppercase())
+            ?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() }
+            ?.let { regionOfCode(it) }?.let { return it }
+        val id = SysProps.get("ro.build.oplus_nv_id").trim()
+        val nv = when {
+            id.length == 8 && id.all { it == '0' || it == '1' } -> "NV%02X".format(id.toInt(2))
+            id.length == 4 && id.startsWith("NV", ignoreCase = true) -> id.uppercase()
+            else -> ""
+        }
+        return when (nv) { "NV97" -> 1; "NV1B" -> 2; "NV44" -> 3; else -> 0 }
+    }
+
     fun read(): DeviceInfo {
         val regionMark = listOf(
             "ro.vendor.oplus.regionmark", "ro.oplus.regionmark", "persist.sys.oplus.region",
@@ -88,7 +116,7 @@ object DeviceReader {
             regionMark.startsWith("IN") -> 2
             regionMark.startsWith("EU") -> 3
             regionMark.startsWith("NA") -> -1
-            else -> 0
+            else -> fallbackRegion()
         }
         return DeviceInfo(
             manufacturer = Build.MANUFACTURER,
